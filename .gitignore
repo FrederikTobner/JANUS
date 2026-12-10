@@ -32,6 +32,7 @@ compile_commands.json
 ## direnv                   ##
 ##############################
 .direnv/
+.envrc
 
 ##############################
 ## Visual Studio 💩         ##
