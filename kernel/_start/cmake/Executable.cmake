@@ -94,4 +94,10 @@ function(janus_add_kernel)
     endforeach()
     janus_register("${ARG_TARGET}" EXEC "${_reg_deps}")
 
+    # With the in-kernel test suite enabled, link every module's tests and the
+    # ktest runtime into this image, and verify after linking that every case
+    # made it in (kernel/tests/ktest/cmake/KtestRegistration.cmake).
+    if(COMMAND janus_ktest_link_kernel)
+        janus_ktest_link_kernel(${ARG_TARGET})
+    endif()
 endfunction()

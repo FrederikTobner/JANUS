@@ -99,3 +99,4 @@ cmake --build --preset x86_64-gcc
 ```
 
 Each preset writes to its own build directory (`build-x86_64-gcc/`, etc.), so all four configurations can coexist on disk simultaneously.
+If configure fails after a compiler or tool update because a cached path no longer exists, reconfigure from scratch with `cmake --preset <preset> --fresh`.

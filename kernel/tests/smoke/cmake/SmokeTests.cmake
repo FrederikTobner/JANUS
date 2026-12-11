@@ -53,12 +53,7 @@ function(janus_register_smoke_tests)
             continue()
         endif()
 
-        set(_iso_target "iso-${_proto}")
-        set(_fixture "smoke_iso_${_proto}")
-
-        add_test(NAME build_${_iso_target}
-            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${_iso_target})
-        set_tests_properties(build_${_iso_target} PROPERTIES FIXTURES_SETUP ${_fixture})
+        janus_add_iso_build_test(${_proto} _fixture)
 
         if(_proto STREQUAL "multiboot2")
             set(_iso "${CMAKE_BINARY_DIR}/janus_${JANUS_TARGET_ARCH}_grub.iso")
@@ -66,9 +61,16 @@ function(janus_register_smoke_tests)
             set(_iso "${CMAKE_BINARY_DIR}/${JANUS_ISO_NAME}")
         endif()
 
+        # QEMU's aarch64 virt machine boots nothing without UEFI firmware, so the
+        # runner must skip rather than wait out its timeout when none was found.
         set(_bios_arg "")
-        if(JANUS_TARGET_ARCH STREQUAL "aarch64" AND AARCH64_UEFI_FIRMWARE)
-            set(_bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+        if(JANUS_TARGET_ARCH STREQUAL "aarch64")
+            set(_bios_arg --require-bios)
+            if(AARCH64_UEFI_FIRMWARE)
+                list(APPEND _bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+            else()
+                message(STATUS "Smoke: aarch64 UEFI firmware not found; '${_proto}' smoke test will report as skipped.")
+            endif()
         endif()
 
         set(_test_name "smoke_${_profile}_${_proto}")

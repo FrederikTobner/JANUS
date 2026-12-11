@@ -26,22 +26,59 @@ function(janus_configure_qemu_aarch64)
         -d cpu_reset,guest_errors,unimp,int -D "${CMAKE_BINARY_DIR}/qemu-debug.log"
         PARENT_SCOPE)
 
-    # Find UEFI firmware (searched once, used by run/debug targets)
-    set(AARCH64_UEFI_FIRMWARE "" PARENT_SCOPE)
+    # Find UEFI firmware (searched once, used by run/debug targets and the QEMU test runners).
     set(UEFI_FIRMWARE_INSTALL_HINT
         "Install UEFI firmware:"
         "  Arch: sudo pacman -S edk2-aarch64"
         "  Debian/Ubuntu: sudo apt install qemu-efi-aarch64"
+        "Or point -D AARCH64_UEFI_FIRMWARE=<path> at an edk2 aarch64 image."
         PARENT_SCOPE)
-    foreach(_fw
+
+    # A path given on the command line wins over the search. Only that override
+    # is cached; a searched result is not, so newly installed firmware is found.
+    set(AARCH64_UEFI_FIRMWARE "" CACHE FILEPATH
+        "aarch64 UEFI firmware image passed to QEMU with -bios (empty: search the usual locations)")
+    if(AARCH64_UEFI_FIRMWARE)
+        if(NOT EXISTS "${AARCH64_UEFI_FIRMWARE}")
+            message(WARNING "AARCH64_UEFI_FIRMWARE does not exist: ${AARCH64_UEFI_FIRMWARE}")
+        endif()
+        message(STATUS "aarch64 UEFI firmware (from AARCH64_UEFI_FIRMWARE): ${AARCH64_UEFI_FIRMWARE}")
+        set(AARCH64_UEFI_FIRMWARE "${AARCH64_UEFI_FIRMWARE}" PARENT_SCOPE)
+        return()
+    endif()
+
+    # Distribution firmware packages first.
+    set(_candidates
         "/usr/share/AAVMF/AAVMF_CODE.fd"
         "/usr/share/edk2/aarch64/QEMU_EFI.fd"
         "/usr/share/qemu-efi-aarch64/QEMU_EFI.fd")
+    # Then the edk2 build QEMU itself ships in <prefix>/share/qemu. This covers
+    # NixOS and Homebrew, where none of the paths above exist. Both the PATH entry
+    # and its resolved target are tried, since the former is often a symlink.
+    find_program(QEMU_EXECUTABLE qemu-system-aarch64)
+    if(QEMU_EXECUTABLE)
+        file(REAL_PATH "${QEMU_EXECUTABLE}" _qemu_real)
+        foreach(_exe IN ITEMS "${QEMU_EXECUTABLE}" "${_qemu_real}")
+            cmake_path(GET _exe PARENT_PATH _bin_dir)
+            list(APPEND _candidates "${_bin_dir}/../share/qemu/edk2-aarch64-code.fd")
+        endforeach()
+    endif()
+    list(APPEND _candidates "/usr/share/qemu/edk2-aarch64-code.fd")
+
+    set(_found "")
+    foreach(_fw IN LISTS _candidates)
         if(EXISTS "${_fw}")
-            set(AARCH64_UEFI_FIRMWARE "${_fw}" PARENT_SCOPE)
+            file(REAL_PATH "${_fw}" _found)
             break()
         endif()
     endforeach()
+
+    if(_found)
+        message(STATUS "aarch64 UEFI firmware: ${_found}")
+    else()
+        message(STATUS "aarch64 UEFI firmware: not found (run-limine is disabled; QEMU tests will skip)")
+    endif()
+    set(AARCH64_UEFI_FIRMWARE "${_found}" PARENT_SCOPE)
 endfunction()
 
 function(janus_add_special_targets_aarch64)

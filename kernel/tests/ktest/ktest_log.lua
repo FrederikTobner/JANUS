@@ -1,0 +1,61 @@
+-- ktest_log.lua — the serial-output format of a ktest run, shared by
+-- run_ktest.lua (writes the log) and check_ktest_case.lua (reads it).
+--
+-- Kernel side: kernel/tests/ktest/src/ktest.c prints the banner, case and
+-- summary lines; kernel/core/kio/src/die.c prints the panic banner and ends
+-- every panic (CPU exceptions included) with HALT_MARKER.
+
+local M = {}
+
+M.BANNER = "==== ktest ===="
+
+-- A run ends abnormally when one of these appears. kpanic() then prints the
+-- reason and finally HALT_MARKER, so readers keep going until that line.
+M.CRASH_MARKERS = { "KERNEL PANIC", "CPU EXCEPTION" }
+M.HALT_MARKER = "System halted."
+
+-- First line of the log when run_ktest.lua skipped the boot (no QEMU/firmware).
+M.SKIP_PREFIX = "SKIP:"
+
+-- Case markers. %S+ stops before a trailing \r from the serial line.
+function M.started(line)
+    return line:match("%[%s*RUN%s*%]%s+(%S+)")
+end
+
+function M.passed(line)
+    return line:match("%[%s*OK%s*%]%s+(%S+)")
+end
+
+function M.failed(line)
+    return line:match("%[%s*FAIL%s*%]%s+(%S+)")
+end
+
+--- @return string|nil the crash marker found in line
+function M.crash(line)
+    for _, marker in ipairs(M.CRASH_MARKERS) do
+        if line:find(marker, 1, true) then
+            return marker
+        end
+    end
+    return nil
+end
+
+function M.halted(line)
+    return line:find(M.HALT_MARKER, 1, true) ~= nil
+end
+
+--- @return number|nil, number|nil, number|nil run, passed and failed counts
+function M.summary(line)
+    local run, passed, failed = line:match("KTEST SUMMARY:%s*(%d+)%s+run,%s*(%d+)%s+passed,%s*(%d+)%s+failed")
+    if run then
+        return tonumber(run), tonumber(passed), tonumber(failed)
+    end
+    return nil
+end
+
+--- The final verdict line ("KTEST: PASS" or "KTEST: FAIL ..."); the kernel halts after it.
+function M.verdict(line)
+    return line:match("KTEST:%s+(%u+)")
+end
+
+return M
