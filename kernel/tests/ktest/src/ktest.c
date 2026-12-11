@@ -20,7 +20,7 @@
 extern ktest_case_t const __start_ktests[];
 extern ktest_case_t const __stop_ktests[];
 
-void ktest__fail(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
+void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
 {
     ctx->failed = true;
     kprintf("    %s:%d: %s\n", file, line, expr);

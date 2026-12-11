@@ -18,19 +18,19 @@
 
 // Each helper runs one assertion on a private context; its failure line on the serial log is expected noise.
 
-static void assert_true_body(ktest_ctx_t * _kt, bool * reached, int value)
+static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value)
 {
     KTEST_ASSERT_TRUE(value);
     *reached = true;
 }
 
-static void assert_eq_body(ktest_ctx_t * _kt, bool * reached, int lhs, int rhs)
+static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
 {
     KTEST_ASSERT_EQ(lhs, rhs);
     *reached = true;
 }
 
-static void assert_ne_body(ktest_ctx_t * _kt, bool * reached, int lhs, int rhs)
+static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
 {
     KTEST_ASSERT_NE(lhs, rhs);
     *reached = true;
