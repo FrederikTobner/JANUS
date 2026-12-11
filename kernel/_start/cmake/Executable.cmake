@@ -94,4 +94,9 @@ function(janus_add_kernel)
     endforeach()
     janus_register("${ARG_TARGET}" EXEC "${_reg_deps}")
 
+    # With the in-kernel test suite enabled, check after linking that every
+    # registered ktest case made it into this image (kernel/tests/ktest).
+    if(COMMAND janus_ktest_verify_kernel)
+        janus_ktest_verify_kernel(${ARG_TARGET})
+    endif()
 endfunction()

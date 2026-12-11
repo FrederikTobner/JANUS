@@ -32,5 +32,5 @@ add_subdirectory(_start)
 
 janus_validate_registry()
 janus_validate_contracts()
-janus_ktest_check_unbuilt()
+janus_ktest_check_unbuilt()  # also writes the case list the post-link ktest check reads
 janus_write_mermaid_diagram("${CMAKE_SOURCE_DIR}/docs/generated/deps-${JANUS_TARGET_ARCH}.md")

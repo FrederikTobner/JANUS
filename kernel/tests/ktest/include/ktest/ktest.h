@@ -83,10 +83,16 @@ void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const 
 /// @p suite_id and @p name_id must be plain identifiers and must not contain a
 /// double underscore: the generated symbols are `ktest_case_<suite>__<name>` and
 /// `ktest_fn_<suite>__<name>`, which can then be split back into suite and name
-/// unambiguously. Each (suite, name) pair must be unique within a source file.
+/// unambiguously. Each (suite, name) pair must be unique across all test sources.
+///
+/// Write each definition literally as `KTEST(suite, name)` on one line, without
+/// an `#if` around it or another macro wrapping it: after every kernel link, the
+/// build compares these lines with the cases in the image and fails on a mismatch
+/// (kernel/tests/ktest/cmake/KtestVerifyElf.cmake).
 ///
 /// The explicit alignment matters: without it GCC pads each descriptor to 16
 /// bytes on x86_64, and the array walk in ktest_run_all() misreads them.
+/// `ktest_ctx` is marked unused so a test without assertions still compiles.
 #define KTEST(suite_id, name_id)                                                            \
     static void ktest_fn_##suite_id##__##name_id(ktest_ctx_t * ktest_ctx);                  \
     static ktest_case_t const ktest_case_##suite_id##__##name_id __used __section("ktests") \
@@ -95,7 +101,7 @@ void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const 
             .name = #name_id,                                                               \
             .fn = ktest_fn_##suite_id##__##name_id,                                         \
     };                                                                                      \
-    static void ktest_fn_##suite_id##__##name_id(ktest_ctx_t * ktest_ctx)
+    static void ktest_fn_##suite_id##__##name_id(__unused ktest_ctx_t * ktest_ctx)
 
 /// @brief Fail the test and return from the current function if @p cond is false.
 ///

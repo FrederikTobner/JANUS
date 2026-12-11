@@ -1,5 +1,13 @@
 #[[
-    KtestCheck.cmake - Configure-time guard against ktest files that are never built
+    KtestCheck.cmake - Guards against ktest cases that silently never run
+
+    Two checks, one per level:
+      - janus_ktest_check_unbuilt() (configure time): every kernel .c file that
+        defines KTEST cases must be in JANUS_KTEST_CASE_SOURCES, otherwise it
+        compiles nowhere.
+      - janus_ktest_verify_kernel() (after each kernel link): every case defined in
+        those files must be in the linked image's ktests section. See
+        KtestVerifyElf.cmake.
 
     A test file that is missing from JANUS_KTEST_CASE_SOURCES compiles nowhere, so
     its cases never run and nothing reports it. janus_ktest_check_unbuilt() scans
@@ -19,6 +27,11 @@
 ]]
 
 include_guard(GLOBAL)
+
+# File listing every registered test source, read at build time by KtestVerifyElf.cmake.
+function(_janus_ktest_sources_file OUT)
+    set(${OUT} "${CMAKE_BINARY_DIR}/ktest/case_sources.txt" PARENT_SCOPE)
+endfunction()
 
 # Declare a folder whose test files are built only by an opt-in option, so the
 # unbuilt-file check skips it. Relative paths resolve against the calling
@@ -99,4 +112,32 @@ function(janus_ktest_check_unbuilt)
             "move it into a folder declared with janus_ktest_optional_dir(). "
             "Architecture-specific tests belong under <module>/arch/<arch>/tests/.")
     endif()
+
+    # Hand the registered sources to the build-time ELF check.
+    list(REMOVE_DUPLICATES _registered)
+    list(JOIN _registered "\n" _content)
+    _janus_ktest_sources_file(_sources_file)
+    file(CONFIGURE OUTPUT "${_sources_file}" CONTENT "${_content}\n" @ONLY)
+endfunction()
+
+# Verify after linking that TARGET (a kernel ELF) contains every ktest case
+# defined in the registered sources, inside the ktests section. On a mismatch
+# the build fails and the ELF is removed. Called by janus_add_kernel().
+function(janus_ktest_verify_kernel TARGET)
+    if(NOT JANUS_ENABLE_KTEST)
+        return()
+    endif()
+    if(NOT CMAKE_NM)
+        message(FATAL_ERROR "JANUS_ENABLE_KTEST=ON needs nm (CMAKE_NM) to verify ${TARGET}.")
+    endif()
+
+    _janus_ktest_sources_file(_sources_file)
+    add_custom_command(TARGET ${TARGET} POST_BUILD
+        COMMAND "${CMAKE_COMMAND}"
+            -D "NM=${CMAKE_NM}"
+            -D "ELF=$<TARGET_FILE:${TARGET}>"
+            -D "SOURCES_FILE=${_sources_file}"
+            -D "SOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+            -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/KtestVerifyElf.cmake"
+        VERBATIM)
 endfunction()
