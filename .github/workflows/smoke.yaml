@@ -35,7 +35,7 @@ jobs:
         profile: [nominal, fault, kmalloc]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-env
         with:
@@ -56,7 +56,7 @@ jobs:
 
       - name: Upload serial logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-serial-${{ matrix.preset }}-${{ matrix.profile }}
           path: build-${{ matrix.preset }}/smoke-*.log
