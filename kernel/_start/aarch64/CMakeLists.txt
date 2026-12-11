@@ -29,9 +29,6 @@ set(_limine_kernel_deps
     kmalloc
     mm
 )
-if(JANUS_ENABLE_KTEST)
-    list(APPEND _limine_kernel_deps ktest_runtime)
-endif()
 
 janus_add_kernel(
     TARGET kernel-limine.elf

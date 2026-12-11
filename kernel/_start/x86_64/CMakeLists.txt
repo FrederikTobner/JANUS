@@ -36,9 +36,6 @@ if("limine" IN_LIST JANUS_BOOT_PROTOCOLS)
         kmalloc
         mm
     )
-    if(JANUS_ENABLE_KTEST)
-        list(APPEND _limine_kernel_deps ktest_runtime)
-    endif()
 
     janus_add_kernel(
         TARGET kernel-limine.elf
@@ -67,9 +64,6 @@ if("multiboot2" IN_LIST JANUS_BOOT_PROTOCOLS)
         kmalloc
         mm
     )
-    if(JANUS_ENABLE_KTEST)
-        list(APPEND _multiboot2_kernel_deps ktest_runtime)
-    endif()
 
     janus_add_kernel(
         TARGET kernel-multiboot2.elf

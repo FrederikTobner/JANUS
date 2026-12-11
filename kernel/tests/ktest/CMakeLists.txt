@@ -1,11 +1,10 @@
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 # Host-side runner registration; invoked later from janus_add_targets() once the
-# QEMU settings are known (see KtestTests.cmake).
+# QEMU settings are known (see KtestTests.cmake). The build-side helpers
+# (KtestRegistration, KtestCheck) are included by kernel/CMakeLists.txt, because
+# they must exist before the first module is added.
 include(KtestTests)
-# Unbuilt-test-file check; invoked from kernel/CMakeLists.txt once every module
-# has registered its tests (see KtestCheck.cmake).
-include(KtestCheck)
 
 if(NOT JANUS_ENABLE_KTEST)
     return()
@@ -35,11 +34,12 @@ janus_apply_compile_flags(ktest_runtime)
 # Opt-in: adds a case that must fail, proving the failure path reaches CTest.
 option(JANUS_KTEST_NEGATIVE_CONTROL "Add a deliberately failing ktest case (expects the runner to report it)" OFF)
 
-set(_ktest_selftest_sources "${CMAKE_CURRENT_SOURCE_DIR}/selftest/ktest_selftest.c")
+# The framework's own tests live outside any module, so they are registered
+# explicitly rather than found in a tests/ folder.
+janus_ktest_add_cases(ktest_selftest SOURCES selftest/ktest_selftest.c)
+
 # selftest/control/ holds cases only JANUS_KTEST_NEGATIVE_CONTROL builds.
 janus_ktest_optional_dir(selftest/control)
 if(JANUS_KTEST_NEGATIVE_CONTROL)
-    list(APPEND _ktest_selftest_sources "${CMAKE_CURRENT_SOURCE_DIR}/selftest/control/ktest_negative_control.c")
+    janus_ktest_add_cases(ktest_control SOURCES selftest/control/ktest_negative_control.c)
 endif()
-list(APPEND JANUS_KTEST_CASE_SOURCES ${_ktest_selftest_sources})
-set(JANUS_KTEST_CASE_SOURCES "${JANUS_KTEST_CASE_SOURCES}" CACHE INTERNAL "" FORCE)

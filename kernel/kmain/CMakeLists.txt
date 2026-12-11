@@ -38,9 +38,10 @@ janus_add_subsys(kmain SOURCES ${INIT_SOURCES}
         mm
 )
 
+# main.c calls ktest_run_all(); the test cases themselves are linked into each
+# kernel image by janus_add_kernel().
 if(JANUS_ENABLE_KTEST)
     target_include_directories(kmain PRIVATE "${CMAKE_SOURCE_DIR}/kernel/tests/ktest/include")
-    target_sources(kmain PRIVATE ${JANUS_KTEST_CASE_SOURCES})
 endif()
 
 # Add kmain's own include directory and generated headers

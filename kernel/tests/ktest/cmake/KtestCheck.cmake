@@ -3,16 +3,16 @@
 
     Two checks, one per level:
       - janus_ktest_check_unbuilt() (configure time): every kernel .c file that
-        defines KTEST cases must be in JANUS_KTEST_CASE_SOURCES, otherwise it
-        compiles nowhere.
+        defines KTEST cases must be registered (see KtestRegistration.cmake),
+        otherwise it compiles nowhere.
       - janus_ktest_verify_kernel() (after each kernel link): every case defined in
         those files must be in the linked image's ktests section. See
         KtestVerifyElf.cmake.
 
-    A test file that is missing from JANUS_KTEST_CASE_SOURCES compiles nowhere, so
-    its cases never run and nothing reports it. janus_ktest_check_unbuilt() scans
-    every kernel .c file for a KTEST definition and fails the configure step for
-    any such file that is not registered.
+    Test files in <module>/tests/ and <module>/arch/<arch>/tests/ are registered
+    automatically, so the configure-time check mainly catches a test file put
+    anywhere else: it would compile nowhere, and its cases would never run
+    without anything reporting it.
 
     Files the scan skips on purpose:
       - files below a path component naming another architecture
@@ -41,8 +41,8 @@ function(janus_ktest_optional_dir DIR)
     set_property(GLOBAL APPEND PROPERTY JANUS_KTEST_OPTIONAL_DIRS "${DIR}")
 endfunction()
 
-# Fail the configure step if a kernel source defines ktest cases but is not in
-# JANUS_KTEST_CASE_SOURCES. Call once, after every module has registered its tests.
+# Fail the configure step if a kernel source defines ktest cases but is not
+# registered. Call once, after every module has registered its tests.
 function(janus_ktest_check_unbuilt)
     if(NOT JANUS_ENABLE_KTEST)
         return()
@@ -64,11 +64,8 @@ function(janus_ktest_check_unbuilt)
 
     get_property(_optional_dirs GLOBAL PROPERTY JANUS_KTEST_OPTIONAL_DIRS)
 
-    set(_registered "")
-    foreach(_src IN LISTS JANUS_KTEST_CASE_SOURCES)
-        cmake_path(ABSOLUTE_PATH _src BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" NORMALIZE)
-        list(APPEND _registered "${_src}")
-    endforeach()
+    # Absolute, normalized paths recorded by janus_ktest_add_cases().
+    get_property(_registered GLOBAL PROPERTY JANUS_KTEST_SOURCES)
 
     # CONFIGURE_DEPENDS re-runs the scan when a .c file is added or removed.
     file(GLOB_RECURSE _candidates CONFIGURE_DEPENDS "${_kernel_dir}/*.c")
@@ -107,10 +104,11 @@ function(janus_ktest_check_unbuilt)
         message(FATAL_ERROR
             "These files define ktest cases but are not built, so their tests would never run:\n"
             "  ${_listing}\n"
-            "Add each file to JANUS_KTEST_CASE_SOURCES in its module's CMakeLists.txt "
-            "(see kernel/subsys/mm/CMakeLists.txt). If it is built only by an opt-in option, "
-            "move it into a folder declared with janus_ktest_optional_dir(). "
-            "Architecture-specific tests belong under <module>/arch/<arch>/tests/.")
+            "Move each file into <module>/tests/ (or <module>/arch/<arch>/tests/ for one "
+            "architecture), where <module> is a directory that calls janus_add_library(), "
+            "janus_add_core() or janus_add_subsys(); tests there are built automatically. "
+            "Test files outside any module need janus_ktest_add_cases(). If a file is built "
+            "only by an opt-in option, put it in a folder declared with janus_ktest_optional_dir().")
     endif()
 
     # Hand the registered sources to the build-time ELF check.

@@ -53,6 +53,8 @@ Called from `_start/<arch>/` to produce the final `kernel-<protocol>.elf`.
 
 Private helper (`_janus_add_module`) shared by `Library.cmake`, `Core.cmake`,
 and `Subsystem.cmake`. Not meant to be used directly.
+With `JANUS_ENABLE_KTEST=ON` it also builds the module's in-kernel tests, `tests/*.c` and `arch/<arch>/tests/*.c`, as `<name>_ktests`, and `janus_add_kernel()` links them into every kernel image.
+See [`kernel/tests/ktest/README.md`](../tests/ktest/README.md).
 
 ### `SmokeTests.cmake` — `janus_register_smoke_tests()`
 

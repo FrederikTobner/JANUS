@@ -18,9 +18,11 @@ if(JANUS_ENABLE_KTEST)
     add_compile_definitions(JANUS_ENABLE_KTEST=1)
 endif()
 
-# Explicit in-kernel ktest case list. Modules append to this list when the
-# optional runtime is enabled so the final linker sees a deterministic registry.
-set(JANUS_KTEST_CASE_SOURCES "" CACHE INTERNAL "Explicit in-kernel ktest case sources")
+# In-kernel test helpers. Included before any module is added: every module's
+# <module>/tests/ is picked up as it is created (see KtestRegistration.cmake).
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/tests/ktest/cmake")
+include(KtestRegistration)
+include(KtestCheck)
 
 add_subdirectory(asm)
 add_subdirectory(lib)
