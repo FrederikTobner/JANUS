@@ -1,0 +1,102 @@
+#[[
+    KtestCheck.cmake - Configure-time guard against ktest files that are never built
+
+    A test file that is missing from JANUS_KTEST_CASE_SOURCES compiles nowhere, so
+    its cases never run and nothing reports it. janus_ktest_check_unbuilt() scans
+    every kernel .c file for a KTEST definition and fails the configure step for
+    any such file that is not registered.
+
+    Files the scan skips on purpose:
+      - files below a path component naming another architecture
+        (e.g. subsys/drivers/arch/aarch64/tests/ when building x86_64)
+      - files below a folder declared with janus_ktest_optional_dir(), for test
+        files that only a separate option builds (e.g. the negative control)
+
+    The match is textual: a line starting with optional whitespace, then KTEST,
+    optional whitespace and "(". A commented-out definition at the start of a line
+    of a block comment can still match; that fails loudly and is easy to fix. A
+    KTEST hidden behind another macro or an #if is not seen.
+]]
+
+include_guard(GLOBAL)
+
+# Declare a folder whose test files are built only by an opt-in option, so the
+# unbuilt-file check skips it. Relative paths resolve against the calling
+# CMakeLists.txt directory.
+function(janus_ktest_optional_dir DIR)
+    cmake_path(ABSOLUTE_PATH DIR BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE)
+    set_property(GLOBAL APPEND PROPERTY JANUS_KTEST_OPTIONAL_DIRS "${DIR}")
+endfunction()
+
+# Fail the configure step if a kernel source defines ktest cases but is not in
+# JANUS_KTEST_CASE_SOURCES. Call once, after every module has registered its tests.
+function(janus_ktest_check_unbuilt)
+    if(NOT JANUS_ENABLE_KTEST)
+        return()
+    endif()
+
+    set(_kernel_dir "${CMAKE_SOURCE_DIR}/kernel")
+
+    # Every supported architecture except the one being built.
+    file(GLOB _arch_dirs LIST_DIRECTORIES true "${_kernel_dir}/cmake/arch/*")
+    set(_other_arches "")
+    foreach(_dir IN LISTS _arch_dirs)
+        if(IS_DIRECTORY "${_dir}")
+            cmake_path(GET _dir FILENAME _arch)
+            if(NOT _arch STREQUAL JANUS_TARGET_ARCH)
+                list(APPEND _other_arches "${_arch}")
+            endif()
+        endif()
+    endforeach()
+
+    get_property(_optional_dirs GLOBAL PROPERTY JANUS_KTEST_OPTIONAL_DIRS)
+
+    set(_registered "")
+    foreach(_src IN LISTS JANUS_KTEST_CASE_SOURCES)
+        cmake_path(ABSOLUTE_PATH _src BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" NORMALIZE)
+        list(APPEND _registered "${_src}")
+    endforeach()
+
+    # CONFIGURE_DEPENDS re-runs the scan when a .c file is added or removed.
+    file(GLOB_RECURSE _candidates CONFIGURE_DEPENDS "${_kernel_dir}/*.c")
+
+    set(_unbuilt "")
+    foreach(_file IN LISTS _candidates)
+        cmake_path(NORMAL_PATH _file)
+
+        set(_skip FALSE)
+        foreach(_arch IN LISTS _other_arches)
+            if(_file MATCHES "/${_arch}/")
+                set(_skip TRUE)
+                break()
+            endif()
+        endforeach()
+        foreach(_dir IN LISTS _optional_dirs)
+            cmake_path(IS_PREFIX _dir "${_file}" NORMALIZE _inside)
+            if(_inside)
+                set(_skip TRUE)
+                break()
+            endif()
+        endforeach()
+        if(_skip OR _file IN_LIST _registered)
+            continue()
+        endif()
+
+        file(STRINGS "${_file}" _hits REGEX "^[ \t]*KTEST[ \t]*\\(" LIMIT_COUNT 1)
+        if(_hits)
+            cmake_path(RELATIVE_PATH _file BASE_DIRECTORY "${CMAKE_SOURCE_DIR}" OUTPUT_VARIABLE _rel)
+            list(APPEND _unbuilt "${_rel}")
+        endif()
+    endforeach()
+
+    if(_unbuilt)
+        list(JOIN _unbuilt "\n  " _listing)
+        message(FATAL_ERROR
+            "These files define ktest cases but are not built, so their tests would never run:\n"
+            "  ${_listing}\n"
+            "Add each file to JANUS_KTEST_CASE_SOURCES in its module's CMakeLists.txt "
+            "(see kernel/subsys/mm/CMakeLists.txt). If it is built only by an opt-in option, "
+            "move it into a folder declared with janus_ktest_optional_dir(). "
+            "Architecture-specific tests belong under <module>/arch/<arch>/tests/.")
+    endif()
+endfunction()
