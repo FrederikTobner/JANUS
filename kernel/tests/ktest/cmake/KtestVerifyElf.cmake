@@ -20,6 +20,10 @@
     Inputs (-D): NM, ELF, SOURCES_FILE (one absolute path per line), SOURCE_ROOT.
 ]]
 
+# Script mode does not inherit the project's policies: without this, CMake 3.x
+# runs the script with every policy set to OLD (e.g. no if(IN_LIST)).
+cmake_minimum_required(VERSION 3.20)
+
 foreach(_var IN ITEMS NM ELF SOURCES_FILE SOURCE_ROOT)
     if(NOT DEFINED ${_var} OR "${${_var}}" STREQUAL "")
         message(FATAL_ERROR "KtestVerifyElf.cmake: -D ${_var}=... is required")
