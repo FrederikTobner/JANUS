@@ -33,6 +33,13 @@ function(_janus_ktest_sources_file OUT)
     set(${OUT} "${CMAKE_BINARY_DIR}/ktest/case_sources.txt" PARENT_SCOPE)
 endfunction()
 
+# File listing the cases verified in kernel ELF target ELF_TARGET, one
+# "suite.name" per line in registry order. Written by KtestVerifyElf.cmake after
+# each link; CTest reads it to register one test per case (KtestTests.cmake).
+function(_janus_ktest_cases_file ELF_TARGET OUT)
+    set(${OUT} "${CMAKE_BINARY_DIR}/ktest/${ELF_TARGET}.cases" PARENT_SCOPE)
+endfunction()
+
 # Declare a folder whose test files are built only by an opt-in option, so the
 # unbuilt-file check skips it. Relative paths resolve against the calling
 # CMakeLists.txt directory.
@@ -130,12 +137,14 @@ function(janus_ktest_verify_kernel TARGET)
     endif()
 
     _janus_ktest_sources_file(_sources_file)
+    _janus_ktest_cases_file(${TARGET} _cases_file)
     add_custom_command(TARGET ${TARGET} POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
             -D "NM=${CMAKE_NM}"
             -D "ELF=$<TARGET_FILE:${TARGET}>"
             -D "SOURCES_FILE=${_sources_file}"
             -D "SOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+            -D "CASES_FILE=${_cases_file}"
             -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/KtestVerifyElf.cmake"
         VERBATIM)
 endfunction()

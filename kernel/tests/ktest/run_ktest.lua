@@ -1,17 +1,19 @@
 #!/usr/bin/env lua
--- run_ktest.lua — host-side runner for the optional in-kernel KTest suite.
+-- run_ktest.lua — boot a ktest kernel once and record its serial log.
 --
--- This file is intentionally separate from the smoke harness under
--- kernel/tests/smoke. The smoke runner validates boot behaviour and serial output
--- at the ISO level, while this runner validates the kernel's runtime ktest
--- registry and final KTEST: PASS / KTEST: FAIL summary.
+-- The kernel runs every KTEST case in a single boot. This runner is the CTest
+-- test ktest_boot_<proto>: it boots the ISO in QEMU headless and writes the
+-- serial output to --log. Each case is then judged from that log by its own
+-- CTest test (check_ktest_case.lua), so a failing, crashing or hanging case
+-- fails that case's test, not this one. This runner fails only when the run
+-- produced no usable results: CTest marks every case test "Not Run" when it
+-- fails, so failing for a single case would hide which case it was.
 --
--- It is a Lua-only host-side wrapper around QEMU and exits with the same
--- conventions as the smoke runner so CTest can classify skipped cases cleanly.
+-- Exit codes: 0 usable results, 1 broken run, 2 usage, 77 skipped (no QEMU or
+-- firmware). When skipped, the log holds only the SKIP line, so the case tests,
+-- which CTest still runs after a skipped fixture, report skipped too.
 
 local RC_PASS, RC_FAIL, RC_SKIP, RC_USAGE = 0, 1, 77, 2
-
-local FORBIDDEN_MARKERS = { "KERNEL PANIC", "CPU EXCEPTION" }
 
 local function script_dir()
     local src = arg and arg[0] or ""
@@ -19,6 +21,7 @@ local function script_dir()
 end
 
 package.path = script_dir() .. "/?.lua;" .. package.path
+local ktest_log = require("ktest_log")
 
 local function shq(str)
     return "'" .. tostring(str):gsub("'", "'\\''") .. "'"
@@ -65,10 +68,9 @@ local function usage(msg)
         io.stderr:write("run_ktest.lua: ", msg, "\n")
     end
     io.stderr:write(
-        "usage: lua run_ktest.lua --qemu <bin> --iso <path>\n",
+        "usage: lua run_ktest.lua --qemu <bin> --iso <path> --log <path>\n",
         "                        [--machine \"<flags>\"] [--bios <path>] [--require-bios]\n",
-        "                        [--timeout <seconds>] [--memory <size>] [--log <path>]\n",
-        "                        [--expect-fail <suite.name>]\n"
+        "                        [--timeout <seconds>] [--memory <size>]\n"
     )
     os.exit(RC_USAGE)
 end
@@ -89,6 +91,8 @@ local function parse_args(argv)
             a.qemu = val
         elseif key == "--iso" then
             a.iso = val
+        elseif key == "--log" then
+            a.log = val
         elseif key == "--machine" then
             a.machine = val
         elseif key == "--bios" then
@@ -97,10 +101,6 @@ local function parse_args(argv)
             a.timeout = val
         elseif key == "--memory" then
             a.memory = val
-        elseif key == "--log" then
-            a.log = val
-        elseif key == "--expect-fail" then
-            a.expect_fail = val
         else
             usage("unknown argument: " .. tostring(key))
         end
@@ -111,13 +111,11 @@ local function parse_args(argv)
         i = i + step
     end
 
-    if not a.qemu then
-        usage("--qemu is required")
+    for _, required in ipairs({ "qemu", "iso", "log" }) do
+        if not a[required] then
+            usage("--" .. required .. " is required")
+        end
     end
-    if not a.iso then
-        usage("--iso is required")
-    end
-
     return a
 end
 
@@ -145,6 +143,8 @@ local function build_command(a, pidfile)
     return table.concat(parts, " ") .. " 2>&1"
 end
 
+--- Boot once, write the log, and decide whether the run produced usable results.
+--- @return number exit code, string message, table|nil captured serial lines
 local function run(a)
     if not command_exists(a.qemu) then
         return RC_SKIP, "SKIP: QEMU not available (" .. a.qemu .. ")"
@@ -157,154 +157,111 @@ local function run(a)
             .. "(set it with -D AARCH64_UEFI_FIRMWARE=<path>)"
     end
 
-    local pidfile = os.tmpname()
-    local logf = a.log and io.open(a.log, "w") or nil
-    local command = build_command(a, pidfile)
-    if logf then
-        logf:write("command: ", command, "\n")
-        logf:flush()
+    local logf = io.open(a.log, "w")
+    if not logf then
+        return RC_FAIL, "FAIL: cannot write " .. a.log
     end
+    local pidfile = os.tmpname()
+    local command = build_command(a, pidfile)
+    logf:write("command: ", command, "\n")
+    logf:flush()
 
     local pipe = io.popen(command, "r")
     if not pipe then
+        logf:close()
         return RC_FAIL, "FAIL: could not launch QEMU"
     end
 
     local captured = {}
-    local saw_boot = false
-    local saw_run = false
-    local saw_pass = false
-    local saw_fail = false
-    local saw_summary = false
-    local summary_run = nil
-    local summary_pass = nil
-    local summary_fail = nil
-    local forbidden_hit = nil
-    local active_case = nil
-    local failed_cases = {}
-    local fail_line = nil
+    local saw_banner = false
+    local cases_started = 0
+    local active_case = nil -- started but not finished
+    local crash = nil -- crash marker seen
+    local summary_run, summary_pass, summary_fail = nil, nil, nil
 
     for line in pipe:lines() do
         captured[#captured + 1] = line
-        if logf then
-            logf:write(line, "\n")
-        end
+        logf:write(line, "\n")
 
-        for _, marker in ipairs(FORBIDDEN_MARKERS) do
-            if line:find(marker, 1, true) then
-                forbidden_hit = marker
+        if crash then
+            -- Keep the panic reason in the log; the kernel prints the halt
+            -- marker last and then never prints again.
+            if ktest_log.halted(line) then
                 break
             end
-        end
-        if forbidden_hit then
-            break
-        end
-
-        if line:find("==== ktest ====", 1, true) then
-            saw_boot = true
-        end
-
-        local started = line:match("%[%s*RUN%s*%]%s+(%S+)")
-        if started then
-            saw_run = true
-            active_case = started
-        end
-        if line:match("%[%s*OK%s*%]%s") then
-            active_case = nil
-        end
-        local failed = line:match("%[%s*FAIL%s*%]%s+(%S+)")
-        if failed then
-            failed_cases[#failed_cases + 1] = failed
-            active_case = nil
-        end
-
-        if line:match("KTEST:%s+PASS") then
-            saw_pass = true
-        end
-        if line:match("KTEST:%s+FAIL") then
-            saw_fail = true
-            fail_line = line
-        end
-        if line:match("KTEST SUMMARY:") then
-            saw_summary = true
-            local run_count, pass_count, fail_count = line:match(
-                "KTEST SUMMARY:%s*(%d+)%s+run,%s*(%d+)%s+passed,%s*(%d+)%s+failed"
-            )
-            if run_count then
-                summary_run = tonumber(run_count)
-                summary_pass = tonumber(pass_count)
-                summary_fail = tonumber(fail_count)
+        else
+            crash = ktest_log.crash(line)
+            if line:find(ktest_log.BANNER, 1, true) then
+                saw_banner = true
             end
-        end
-
-        if saw_pass or saw_fail then
-            -- The kernel halts after the verdict, so QEMU would otherwise idle until the timeout.
-            break
+            local started = ktest_log.started(line)
+            if started then
+                cases_started = cases_started + 1
+                active_case = started
+            end
+            if ktest_log.passed(line) or ktest_log.failed(line) then
+                active_case = nil
+            end
+            local run_n, pass_n, fail_n = ktest_log.summary(line)
+            if run_n then
+                summary_run, summary_pass, summary_fail = run_n, pass_n, fail_n
+            end
+            if ktest_log.verdict(line) then
+                -- The kernel halts after the verdict; QEMU would idle until the timeout.
+                break
+            end
         end
     end
 
     kill_pidfile(pidfile)
-    if logf then
-        logf:close()
-    end
+    logf:close()
     pipe:close()
 
-    if forbidden_hit then
-        local where = active_case and (" while running " .. active_case) or ""
-        return RC_FAIL, "FAIL: " .. forbidden_hit .. where, captured
+    if not saw_banner then
+        local why = crash and (" (" .. crash .. " before the ktest run)") or ""
+        return RC_FAIL, "FAIL: ktest banner was not seen" .. why, captured
     end
-    if not saw_boot then
-        return RC_FAIL, "FAIL: ktest banner was not seen", captured
-    end
-
-    if a.expect_fail then
-        local got = #failed_cases > 0 and table.concat(failed_cases, ", ") or "none"
-        if saw_fail and #failed_cases == 1 and failed_cases[1] == a.expect_fail then
-            return RC_PASS, "PASS: " .. a.expect_fail .. " failed as expected", captured
+    if crash then
+        if active_case then
+            return RC_PASS, crash .. " while running " .. active_case
+                .. "; reported by that case's test", captured
         end
-        return RC_FAIL,
-            "FAIL: expected only " .. a.expect_fail .. " to fail, failing cases: " .. got,
-            captured
+        return RC_FAIL, "FAIL: " .. crash .. " outside any test case", captured
     end
-
-    if saw_fail then
-        local names = #failed_cases > 0 and table.concat(failed_cases, ", ") or fail_line
-        return RC_FAIL, "FAIL: ktest reported failure: " .. names, captured
-    end
-    if not saw_run then
-        return RC_FAIL, "FAIL: no ktest case executed", captured
-    end
-    if not saw_summary then
-        local hung = active_case and ("; test did not finish: " .. active_case) or ""
-        return RC_FAIL, "FAIL: ktest summary was not reported" .. hung, captured
-    end
-    if not saw_pass then
-        return RC_FAIL, "FAIL: final PASS marker was not seen", captured
-    end
-    if summary_run and summary_pass and summary_fail then
-        if summary_run <= 0 then
-            return RC_FAIL, "FAIL: summary reported zero tests run", captured
+    if not summary_run then
+        if active_case then
+            return RC_PASS, active_case .. " did not finish before the timeout; "
+                .. "reported by that case's test", captured
         end
-        if summary_pass ~= summary_run or summary_fail ~= 0 then
-            return RC_FAIL,
-                string.format(
-                    "FAIL: summary mismatch (%d run, %d passed, %d failed)",
-                    summary_run,
-                    summary_pass,
-                    summary_fail
-                ), captured
-        end
+        return RC_FAIL, "FAIL: ktest summary was not reported", captured
     end
-
-    return RC_PASS, "PASS: ktest completed successfully", captured
+    if summary_run <= 0 then
+        return RC_FAIL, "FAIL: no ktest case is registered", captured
+    end
+    if summary_pass + summary_fail ~= summary_run or cases_started ~= summary_run then
+        return RC_FAIL, string.format(
+            "FAIL: inconsistent summary (%d run, %d passed, %d failed; %d cases started)",
+            summary_run, summary_pass, summary_fail, cases_started), captured
+    end
+    return RC_PASS, string.format(
+        "run completed: %d run, %d passed, %d failed (each case is reported by its own test)",
+        summary_run, summary_pass, summary_fail), captured
 end
 
 local a = parse_args(arg)
+-- Never leave an old log behind for the case tests to read.
+os.remove(a.log)
 local code, msg, captured = run(a)
-if msg then
-    io.stderr:write(msg, "\n")
+if code == RC_SKIP then
+    local logf = io.open(a.log, "w")
+    if logf then
+        logf:write(msg, "\n")
+        logf:close()
+    end
 end
-if captured and #captured > 0 then
+
+io.stderr:write(msg, "\n")
+if code == RC_FAIL and captured and #captured > 0 then
     io.stderr:write("--- ktest serial output ---\n")
     for _, line in ipairs(captured) do
         io.stderr:write(line, "\n")

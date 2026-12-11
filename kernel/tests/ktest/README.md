@@ -9,37 +9,53 @@ This directory contains the optional in-kernel runtime test framework and the ho
 | `include/ktest/ktest.h` | Public `KTEST()` and assertion API used by kernel modules. |
 | `src/ktest.c` | Registry walker and summary reporter. |
 | `src/ktest_exit.c` | QEMU exit handling for pass/fail exit codes. |
-| `run_ktest.lua` | Host-side Lua runner that boots the built ISO and asserts on the runtime ktest output. |
+| `run_ktest.lua` | Host-side Lua runner: boots the built ISO once and writes the serial log (CTest test `ktest_boot_<proto>`). |
+| `check_ktest_case.lua` | Judges one case from that log (CTest test `ktest.<suite>.<name>-<proto>`). |
+| `ktest_log.lua` | The serial output format, shared by both scripts. |
 | `selftest/ktest_selftest.c` | Always-built cases proving the assertion macros mark failure and return early. |
 | `selftest/control/ktest_negative_control.c` | Deliberately failing case, built only with `JANUS_KTEST_NEGATIVE_CONTROL=ON`. |
-| `cmake/KtestTests.cmake` | Registers the CTest cases that run `run_ktest.lua` against each ISO. |
+| `cmake/KtestTests.cmake` | Registers the boot test per ISO and, through a file CTest reads at startup, one test per case. |
 | `cmake/KtestRegistration.cmake` | Builds each module's tests as `<module>_ktests` and links them into every kernel image. |
 | `cmake/KtestCheck.cmake` | Configure-time check that every file defining ktest cases is actually built, and the hook that runs the post-link check below. |
-| `cmake/KtestVerifyElf.cmake` | Post-link check that every defined case is in the kernel image's `ktests` section. |
+| `cmake/KtestVerifyElf.cmake` | Post-link check that every defined case is in the kernel image's `ktests` section; writes the case list CTest uses. |
 
-## Running directly
-
-```bash
-lua kernel/tests/ktest/run_ktest.lua \
-    --qemu qemu-system-x86_64 \
-    --iso build-x86_64-gcc/janus_x86_64.iso \
-    --timeout 60
-```
-
-The runner exits with `0` on success, `1` on a failing kernel test, `2` on usage errors, and `77` when QEMU or firmware is unavailable. `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out.
-
-On aarch64, CMake looks for UEFI firmware in the distribution paths (`/usr/share/AAVMF`, `/usr/share/edk2/aarch64`, `/usr/share/qemu-efi-aarch64`) and then for the `edk2-aarch64-code.fd` that QEMU ships in its own `share/qemu` folder. To use a specific image, configure with `-D AARCH64_UEFI_FIRMWARE=<path>`.
-
-The runner fails immediately on `KERNEL PANIC` / `CPU EXCEPTION` output (naming the running case), reports failing case names, and treats an empty registry as a failure. `--expect-fail <suite.name>` inverts the verdict: it passes only if exactly that case failed.
-
-The host-side runner is deliberately kept separate from the smoke harness. Smoke tests remain focused on boot-level serial validation, while this ktest runner validates the runtime KTest registry itself.
-
-## Enabling the suite
+## Running the tests
 
 ```bash
 cmake --preset x86_64-gcc -D JANUS_ENABLE_KTEST=ON
+cmake --build --preset x86_64-gcc
 ctest --preset x86_64-gcc -R ktest --output-on-failure
 ```
+
+Every case is its own CTest test, named `ktest.<suite>.<name>-<proto>` (e.g. `ktest.mm.page_alloc_is_page_aligned-limine`), so `ctest` lists each one and `-R 'ktest\.mm\.'` selects a suite. A filter only selects which results are reported: the kernel always runs every case.
+
+**Build before running `ctest`.** The list of cases comes from the build: after a kernel image is linked and verified (see below), the build writes its cases to `ktest/kernel-<proto>.elf.cases`, and CTest reads that list when it starts. Before the first build, `ctest` only shows a `ktest_cases_NOT_BUILT-<proto>` test that fails. If you change tests and run `ctest` without building, CTest still rebuilds the ISO, but it shows the cases of the previous build. Adding a case to an existing test file needs no reconfigure.
+
+### How a run is judged
+
+The kernel runs all cases in one boot, so the tests of one ISO share that boot:
+
+- `build_iso-<proto>` builds the ISO (shared with the smoke tests).
+- `ktest_boot_<proto>` boots it once in QEMU and writes the serial output to `ktest-<proto>.log` in the build directory. It fails only when the run gave no usable results: no ktest banner, a panic outside any case, no summary, or an inconsistent summary. A failing case does not fail it: when it fails, CTest reports every case test as "Not Run".
+- `ktest.<suite>.<name>-<proto>` prints the case's own lines from the log, including the failed assertion with file and line, and passes on `[  OK  ]`. It fails on `[ FAIL ]`, when the run crashed or timed out while the case was running, or when the run ended before the case was reached (the message names the case that crashed).
+
+After a `KERNEL PANIC` or `CPU EXCEPTION` the runner keeps reading up to the `System halted.` line that ends every panic, so the reason and register dump are in the log and in the crashing case's output.
+
+When QEMU or firmware is missing, the boot test and every case test report as skipped (exit code `77`). `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out.
+
+On aarch64, CMake looks for UEFI firmware in the distribution paths (`/usr/share/AAVMF`, `/usr/share/edk2/aarch64`, `/usr/share/qemu-efi-aarch64`) and then for the `edk2-aarch64-code.fd` that QEMU ships in its own `share/qemu` folder. To use a specific image, configure with `-D AARCH64_UEFI_FIRMWARE=<path>`.
+
+The host-side runner is deliberately kept separate from the smoke harness. Smoke tests remain focused on boot-level serial validation, while this ktest runner validates the runtime KTest registry itself.
+
+### Running without CTest
+
+```bash
+lua kernel/tests/ktest/run_ktest.lua --qemu qemu-system-x86_64 \
+    --iso build-x86_64-gcc/janus_x86_64.iso --log /tmp/ktest.log
+lua kernel/tests/ktest/check_ktest_case.lua --log /tmp/ktest.log --case mm.page_alloc_is_page_aligned
+```
+
+Both exit with `0` on success, `1` on failure, `2` on usage errors and `77` when skipped.
 
 ## Writing a test
 
@@ -84,4 +100,4 @@ Both checks read source text: a line of a block comment that starts with `KTEST(
 
 ## Negative control
 
-To prove the failure path reaches CTest, configure with `-D JANUS_KTEST_NEGATIVE_CONTROL=ON`; the registered `ktest_control_<proto>` tests then pass only when the deliberate failure is reported.
+To prove the failure path reaches CTest, configure with `-D JANUS_KTEST_NEGATIVE_CONTROL=ON`. This adds the case `ktest_control.deliberate_failure`, whose test `ktest.ktest_control.deliberate_failure-<proto>` passes only when the case reports `[ FAIL ]`.

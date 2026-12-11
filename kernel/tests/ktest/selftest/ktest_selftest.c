@@ -36,7 +36,7 @@ static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int
     *reached = true;
 }
 
-KTEST(ktest, passing_assert_keeps_context_clean)
+KTEST(selftest, passing_assert_keeps_context_clean)
 {
     ktest_ctx_t ctx = {.failed = false};
     bool reached = false;
@@ -45,7 +45,7 @@ KTEST(ktest, passing_assert_keeps_context_clean)
     KTEST_ASSERT_TRUE(reached);
 }
 
-KTEST(ktest, failing_assert_true_marks_context_and_returns)
+KTEST(selftest, failing_assert_true_marks_context_and_returns)
 {
     ktest_ctx_t ctx = {.failed = false};
     bool reached = false;
@@ -54,7 +54,7 @@ KTEST(ktest, failing_assert_true_marks_context_and_returns)
     KTEST_ASSERT_FALSE(reached);
 }
 
-KTEST(ktest, failing_assert_eq_marks_context_and_returns)
+KTEST(selftest, failing_assert_eq_marks_context_and_returns)
 {
     ktest_ctx_t ctx = {.failed = false};
     bool reached = false;
@@ -63,7 +63,7 @@ KTEST(ktest, failing_assert_eq_marks_context_and_returns)
     KTEST_ASSERT_FALSE(reached);
 }
 
-KTEST(ktest, failing_assert_ne_marks_context_and_returns)
+KTEST(selftest, failing_assert_ne_marks_context_and_returns)
 {
     ktest_ctx_t ctx = {.failed = false};
     bool reached = false;

@@ -50,7 +50,21 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Run ktest
-        run: ctest --preset ${{ matrix.preset }} -R ktest --output-on-failure
+        run: >
+          ctest --preset ${{ matrix.preset }} -R ktest --output-on-failure
+          --output-junit ktest-junit.xml
+
+      # One row per test case in the job summary, plus annotations for failures.
+      # annotate_only needs no checks: write permission, so it also works for forks.
+      - name: Report ktest results
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: build-${{ matrix.preset }}/ktest-junit.xml
+          check_name: ktest (${{ matrix.preset }})
+          annotate_only: true
+          detailed_summary: true
+          include_passed: true
 
       - name: Upload serial logs on failure
         if: failure()

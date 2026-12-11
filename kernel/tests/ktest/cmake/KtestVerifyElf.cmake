@@ -18,6 +18,9 @@
       - a case in the image that no KTEST line defines (e.g. a wrapper macro)
 
     Inputs (-D): NM, ELF, SOURCES_FILE (one absolute path per line), SOURCE_ROOT.
+    Optional: CASES_FILE. On success the verified cases are written there, one
+    "suite.name" per line in registry order, for the per-case CTest tests
+    (KtestTests.cmake). On failure it is removed together with the ELF.
 ]]
 
 # Script mode does not inherit the project's policies: without this, CMake 3.x
@@ -37,6 +40,9 @@ set(_errors "")
 function(_ktest_fail)
     list(JOIN _errors "\n  " _listing)
     file(REMOVE "${ELF}")
+    if(CASES_FILE)
+        file(REMOVE "${CASES_FILE}")
+    endif()
     message(FATAL_ERROR
         "ktest: ${_elf_name} does not match the registered test sources:\n"
         "  ${_listing}\n"
@@ -167,3 +173,20 @@ endif()
 
 list(LENGTH _expected _count)
 message(STATUS "ktest: ${_elf_name} contains all ${_count} registered cases")
+
+# Hand the verified case list to CTest, in the order the kernel runs them
+# (ascending descriptor address, i.e. registry order).
+if(CASES_FILE)
+    set(_ordered "")
+    foreach(_key _addr IN ZIP_LISTS _actual _actual_addrs)
+        _ktest_display("${_key}" _shown)
+        list(APPEND _ordered "${_addr} ${_shown}")
+    endforeach()
+    list(SORT _ordered)
+    set(_content "")
+    foreach(_entry IN LISTS _ordered)
+        string(REGEX REPLACE "^[0-9a-f]+ " "" _shown "${_entry}")
+        string(APPEND _content "${_shown}\n")
+    endforeach()
+    file(WRITE "${CASES_FILE}" "${_content}")
+endif()
