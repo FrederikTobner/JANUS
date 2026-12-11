@@ -99,7 +99,7 @@ local function usage(msg)
     end
     io.stderr:write(
         "usage: lua run_smoke.lua --qemu <bin> --iso <path> --profile <nominal|fault|kmalloc>\n",
-        "                        [--machine \"<flags>\"] [--bios <path>]\n",
+        "                        [--machine \"<flags>\"] [--bios <path>] [--require-bios]\n",
         "                        [--timeout <seconds>] [--memory <size>] [--log <path>]\n"
     )
     os.exit(RC_USAGE)
@@ -108,14 +108,19 @@ end
 --- Parse command-line arguments into a table, with defaults and validation.
 --- 
 --- @param argv array of strings, typically `arg` from the script's main chunk
---- @returns table with keys: qemu, iso, profile, machine, bios, timeout, memory, log
+--- @returns table with keys: qemu, iso, profile, machine, bios, require_bios, timeout, memory, log
 local function parse_args(argv)
     local a = { machine = "", timeout = "30", memory = "256M" }
     local i = 1
     while argv[i] do
         local key = argv[i]
         local val = argv[i + 1]
-        if key == "--qemu" then
+        local step = 2
+        if key == "--require-bios" then
+            -- Flag without a value: the machine boots nothing without firmware.
+            a.require_bios = true
+            val, step = true, 1
+        elseif key == "--qemu" then
             a.qemu = val
         elseif key == "--iso" then
             a.iso = val
@@ -137,7 +142,7 @@ local function parse_args(argv)
         if val == nil then
             usage("missing value for " .. tostring(key))
         end
-        i = i + 2
+        i = i + step
     end
 
     if not a.qemu then
@@ -214,6 +219,10 @@ local function run(a)
     end
     if a.bios and #a.bios > 0 and not file_exists(a.bios) then
         return RC_SKIP, "SKIP: firmware not found (" .. a.bios .. ")"
+    end
+    if a.require_bios and not (a.bios and #a.bios > 0) then
+        return RC_SKIP, "SKIP: this machine needs UEFI firmware but none was found "
+            .. "(set it with -D AARCH64_UEFI_FIRMWARE=<path>)"
     end
 
     local profile = require("profiles")[a.profile]

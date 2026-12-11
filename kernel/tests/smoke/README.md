@@ -45,6 +45,7 @@ ctest --test-dir build-x86_64-gcc-kmalloc -R smoke --output-on-failure
 
 The ISO is built automatically by a CTest setup fixture before each run.
 If QEMU (or aarch64 firmware) is missing, the test reports as **skipped**, not failed.
+On aarch64, firmware is searched in the distribution paths and then in QEMU's own `share/qemu` folder; `-D AARCH64_UEFI_FIRMWARE=<path>` overrides the search.
 
 ## Running the runner directly
 

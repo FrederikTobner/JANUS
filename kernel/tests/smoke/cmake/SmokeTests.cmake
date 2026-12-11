@@ -66,9 +66,16 @@ function(janus_register_smoke_tests)
             set(_iso "${CMAKE_BINARY_DIR}/${JANUS_ISO_NAME}")
         endif()
 
+        # QEMU's aarch64 virt machine boots nothing without UEFI firmware, so the
+        # runner must skip rather than wait out its timeout when none was found.
         set(_bios_arg "")
-        if(JANUS_TARGET_ARCH STREQUAL "aarch64" AND AARCH64_UEFI_FIRMWARE)
-            set(_bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+        if(JANUS_TARGET_ARCH STREQUAL "aarch64")
+            set(_bios_arg --require-bios)
+            if(AARCH64_UEFI_FIRMWARE)
+                list(APPEND _bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+            else()
+                message(STATUS "Smoke: aarch64 UEFI firmware not found; '${_proto}' smoke test will report as skipped.")
+            endif()
         endif()
 
         set(_test_name "smoke_${_profile}_${_proto}")

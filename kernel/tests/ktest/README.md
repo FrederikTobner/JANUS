@@ -24,7 +24,9 @@ lua kernel/tests/ktest/run_ktest.lua \
     --timeout 60
 ```
 
-The runner exits with `0` on success, `1` on a failing kernel test, `2` on usage errors, and `77` when QEMU or firmware is unavailable.
+The runner exits with `0` on success, `1` on a failing kernel test, `2` on usage errors, and `77` when QEMU or firmware is unavailable. `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out.
+
+On aarch64, CMake looks for UEFI firmware in the distribution paths (`/usr/share/AAVMF`, `/usr/share/edk2/aarch64`, `/usr/share/qemu-efi-aarch64`) and then for the `edk2-aarch64-code.fd` that QEMU ships in its own `share/qemu` folder. To use a specific image, configure with `-D AARCH64_UEFI_FIRMWARE=<path>`.
 
 The runner fails immediately on `KERNEL PANIC` / `CPU EXCEPTION` output (naming the running case), reports failing case names, and treats an empty registry as a failure. `--expect-fail <suite.name>` inverts the verdict: it passes only if exactly that case failed.
 

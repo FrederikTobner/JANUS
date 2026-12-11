@@ -66,7 +66,7 @@ local function usage(msg)
     end
     io.stderr:write(
         "usage: lua run_ktest.lua --qemu <bin> --iso <path>\n",
-        "                        [--machine \"<flags>\"] [--bios <path>]\n",
+        "                        [--machine \"<flags>\"] [--bios <path>] [--require-bios]\n",
         "                        [--timeout <seconds>] [--memory <size>] [--log <path>]\n",
         "                        [--expect-fail <suite.name>]\n"
     )
@@ -79,8 +79,13 @@ local function parse_args(argv)
     while argv[i] do
         local key = argv[i]
         local val = argv[i + 1]
+        local step = 2
 
-        if key == "--qemu" then
+        if key == "--require-bios" then
+            -- Flag without a value: the machine boots nothing without firmware.
+            a.require_bios = true
+            val, step = true, 1
+        elseif key == "--qemu" then
             a.qemu = val
         elseif key == "--iso" then
             a.iso = val
@@ -103,7 +108,7 @@ local function parse_args(argv)
         if val == nil then
             usage("missing value for " .. tostring(key))
         end
-        i = i + 2
+        i = i + step
     end
 
     if not a.qemu then
@@ -146,6 +151,10 @@ local function run(a)
     end
     if a.bios and #a.bios > 0 and not file_exists(a.bios) then
         return RC_SKIP, "SKIP: firmware not found (" .. a.bios .. ")"
+    end
+    if a.require_bios and not (a.bios and #a.bios > 0) then
+        return RC_SKIP, "SKIP: this machine needs UEFI firmware but none was found "
+            .. "(set it with -D AARCH64_UEFI_FIRMWARE=<path>)"
     end
 
     local pidfile = os.tmpname()

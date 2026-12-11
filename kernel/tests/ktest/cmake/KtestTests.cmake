@@ -61,9 +61,16 @@ function(janus_register_ktest_tests)
             set(_machine_arg --machine "${_machine}")
         endif()
 
+        # QEMU's aarch64 virt machine boots nothing without UEFI firmware, so the
+        # runner must skip rather than wait out its timeout when none was found.
         set(_bios_arg "")
-        if(JANUS_TARGET_ARCH STREQUAL "aarch64" AND AARCH64_UEFI_FIRMWARE)
-            set(_bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+        if(JANUS_TARGET_ARCH STREQUAL "aarch64")
+            set(_bios_arg --require-bios)
+            if(AARCH64_UEFI_FIRMWARE)
+                list(APPEND _bios_arg --bios ${AARCH64_UEFI_FIRMWARE})
+            else()
+                message(STATUS "KTest: aarch64 UEFI firmware not found; '${_proto}' ktest will report as skipped.")
+            endif()
         endif()
 
         set(_test_name "ktest_${_proto}")
