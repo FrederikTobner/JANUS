@@ -55,6 +55,20 @@ function(janus_error_target TARGET_NAME ERROR_MSG)
         COMMENT "${ERROR_MSG}")
 endfunction()
 
+# Register the CTest test that builds iso-<PROTO> and return its fixture name in
+# OUT_FIXTURE. Every QEMU test harness (smoke, ktest) boots the same ISO, so the
+# test is registered once and shared: CTest test names must be unique.
+function(janus_add_iso_build_test PROTO OUT_FIXTURE)
+    set(_test "build_iso-${PROTO}")
+    set(_fixture "iso_${PROTO}")
+    if(NOT TEST ${_test})
+        add_test(NAME ${_test}
+            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target iso-${PROTO})
+        set_tests_properties(${_test} PROPERTIES FIXTURES_SETUP ${_fixture})
+    endif()
+    set(${OUT_FIXTURE} "${_fixture}" PARENT_SCOPE)
+endfunction()
+
 # Check for required external tools and provide helpful error messages.
 function(janus_check_required_tools)
     set(MISSING_TOOLS "")

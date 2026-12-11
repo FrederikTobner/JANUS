@@ -53,12 +53,7 @@ function(janus_register_smoke_tests)
             continue()
         endif()
 
-        set(_iso_target "iso-${_proto}")
-        set(_fixture "smoke_iso_${_proto}")
-
-        add_test(NAME build_${_iso_target}
-            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${_iso_target})
-        set_tests_properties(build_${_iso_target} PROPERTIES FIXTURES_SETUP ${_fixture})
+        janus_add_iso_build_test(${_proto} _fixture)
 
         if(_proto STREQUAL "multiboot2")
             set(_iso "${CMAKE_BINARY_DIR}/janus_${JANUS_TARGET_ARCH}_grub.iso")
