@@ -105,4 +105,15 @@ Both checks read source text: a line of a block comment that starts with `KTEST(
 
 ## Negative control
 
-To prove the failure path reaches CTest, configure with `-D JANUS_KTEST_NEGATIVE_CONTROL=ON`. This adds the case `ktest_control.deliberate_failure`, whose test `ktest.ktest_control.deliberate_failure-<proto>` passes only when the case reports `[ FAIL ]`.
+To prove the failure path reaches CTest, configure with `-D JANUS_KTEST_NEGATIVE_CONTROL=ON`. This adds the case `ktest_control.deliberate_failure`, whose test `ktest.ktest_control.deliberate_failure-<proto>` passes only when the case reports `[ FAIL ]`. Every other case must still pass, and the boot test must see QEMU exit with the failure status `35`, so a green run proves the whole failure path from the kernel to CTest.
+
+CI (`.github/workflows/ktest.yaml`) runs the negative control in every ktest job, from a second build directory `build-<preset>-control`:
+
+```bash
+cmake --preset x86_64-gcc -B build-x86_64-gcc-control \
+    -D JANUS_ENABLE_KTEST=ON -D JANUS_KTEST_NEGATIVE_CONTROL=ON
+cmake --build build-x86_64-gcc-control
+ctest --test-dir build-x86_64-gcc-control -R ktest --output-on-failure
+```
+
+It catches breakage that a normal run cannot: if a failing assertion stopped marking its case, the self-tests would pass too, because their own checks fail through the same path. Only the deliberately failing case would then show the problem.

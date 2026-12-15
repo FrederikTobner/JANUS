@@ -33,6 +33,9 @@ jobs:
       fail-fast: false
       matrix:
         preset: [x86_64-gcc, x86_64-clang, aarch64-gcc, aarch64-clang]
+    env:
+      # Build directory of the negative-control build (see below).
+      CONTROL_DIR: build-${{ matrix.preset }}-control
 
     steps:
       - uses: actions/checkout@v7
@@ -50,9 +53,27 @@ jobs:
       - name: Build kernel and ISO
         run: cmake --build --preset ${{ matrix.preset }}
 
+      # Negative control: a second build that adds ktest_control.deliberate_failure.
+      # Its run passes only if that case is reported as failed, every other case
+      # still passes, and QEMU exits with the failure status, which proves the
+      # whole failure path from the kernel to CTest.
+      - name: Configure and build negative control
+        id: control_build
+        run: |
+          cmake --preset ${{ matrix.preset }} -B "$CONTROL_DIR" \
+            -D JANUS_ENABLE_KTEST=ON -D JANUS_KTEST_NEGATIVE_CONTROL=ON
+          cmake --build "$CONTROL_DIR"
+
       - name: Run ktest
         run: >
           ctest --preset ${{ matrix.preset }} -R ktest --output-on-failure
+          --output-junit ktest-junit.xml
+
+      # Runs even when the normal run failed, so a red job still shows both results.
+      - name: Run negative control
+        if: ${{ !cancelled() && steps.control_build.outcome == 'success' }}
+        run: >
+          ctest --test-dir "$CONTROL_DIR" -R ktest --output-on-failure
           --output-junit ktest-junit.xml
 
       # One row per test case in the job summary, plus annotations for failures.
@@ -67,10 +88,22 @@ jobs:
           detailed_summary: true
           include_passed: true
 
+      - name: Report negative control results
+        if: ${{ !cancelled() && steps.control_build.outcome == 'success' }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: ${{ env.CONTROL_DIR }}/ktest-junit.xml
+          check_name: ktest negative control (${{ matrix.preset }})
+          annotate_only: true
+          detailed_summary: true
+          include_passed: true
+
       - name: Upload serial logs on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: ktest-serial-${{ matrix.preset }}
-          path: build-${{ matrix.preset }}/ktest-*.log
+          path: |
+            build-${{ matrix.preset }}/ktest-*.log
+            ${{ env.CONTROL_DIR }}/ktest-*.log
           if-no-files-found: ignore
