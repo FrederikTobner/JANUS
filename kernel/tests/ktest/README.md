@@ -82,7 +82,33 @@ KTEST(mm, page_alloc_is_page_aligned)
 
 With `JANUS_ENABLE_KTEST=ON`, every module created with `janus_add_library()`, `janus_add_core()` or `janus_add_subsys()` builds `tests/*.c` and `arch/<target-arch>/tests/*.c` into an object library `<module>_ktests`. It is compiled with the module's own include paths and dependencies (it links the module), so a test sees exactly what the module sees, plus the module's private `internal/` headers (and `arch/<arch>/internal/`) for white-box tests. `janus_add_kernel()` links every such library into each kernel image. Adding or removing a test file re-runs CMake automatically.
 
-`KTEST_ASSERT_*` returns from the function it is written in. In a helper function, that is the helper, not the test: the test keeps running, and the failure still counts. A helper that uses the macros must take a parameter named exactly `ktest_ctx_t * ktest_ctx`.
+`KTEST_ASSERT_*` and `KTEST_FAIL` return from the function they are written in. In a helper function, that is the helper, not the test: the test keeps running, and the failure still counts. A helper that uses the macros must take a parameter named exactly `ktest_ctx_t * ktest_ctx`. Test bodies are exempt from clang-tidy's function-size and cognitive-complexity checks, because every check expands to several statements and an `if`; a helper with many checks needs `// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)`.
+
+### Checks
+
+Every check comes in two forms. `KTEST_ASSERT_*` records the failure and returns from the function it is written in. `KTEST_EXPECT_*` records it and continues, so one run can report several problems. Either way, the case fails.
+
+| Check (`KTEST_ASSERT_…` / `KTEST_EXPECT_…`) | Fails when | Prints on failure |
+| --- | --- | --- |
+| `TRUE(cond)` / `FALSE(cond)` | `cond` is false / true | the condition |
+| `EQ(a, b)` / `NE(a, b)` | `a != b` / `a == b` | both values |
+| `NULL(ptr)` / `NOT_NULL(ptr)` | `ptr` is not / is `NULL` | the pointer |
+| `MEM_EQ(a, b, size)` | the first `size` bytes at `a` and `b` differ | how many bytes differ, and the first difference |
+
+`KTEST_FAIL(fmt, ...)` fails unconditionally with a `kprintf()`-style message and returns, for conditions the checks cannot express (e.g. an unexpected `default:` branch).
+
+Values print as signed or unsigned decimal plus hex in the operand's own width, pointers as hex only. An operand that is just an integer literal or `NULL` is not repeated. The `[ FAIL ]` line counts the failed checks:
+
+```text
+[ RUN  ] mm.page_alloc_is_page_aligned
+    <source dir>/kernel/subsys/mm/tests/pmm_test.c:24: ASSERT_EQ(page & 0xFFF, 0)
+      page & 0xFFF == 291 (0x123)
+[ FAIL ] mm.page_alloc_is_page_aligned (1 failed check)
+```
+
+Only the first 10 failed checks of a case (`KTEST_MAX_REPORTED_FAILURES`) are printed, so a failing `EXPECT` in a loop cannot flood the serial log. Later failures still count.
+
+The operands of `EQ`, `NE`, `NULL` and `NOT_NULL` must be integers, enums, bools or pointers, and each is evaluated exactly once. The comparison happens in the operands' own types, so comparing a signed with an unsigned value fails to compile (`-Wsign-compare`), just like a plain `==`. Cast one side explicitly. Comparing an unsigned value with a literal such as `0` compiles.
 
 Test files outside any module, such as the framework's self-tests here, are registered with `janus_ktest_add_cases(<name> SOURCES ...)`.
 

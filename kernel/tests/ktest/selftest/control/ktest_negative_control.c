@@ -17,7 +17,9 @@
 #include <ktest/ktest.h>
 
 // Built only with JANUS_KTEST_NEGATIVE_CONTROL; the runner must report exactly this case as failed.
+// Its failure output also shows how a failed comparison prints its operands.
 KTEST(ktest_control, deliberate_failure)
 {
-    KTEST_ASSERT_EQ(1, 2);
+    int const answer = 41;
+    KTEST_ASSERT_EQ(answer, 42);
 }

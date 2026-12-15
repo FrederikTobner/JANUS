@@ -38,15 +38,23 @@
 #include <janus/attributes.h>
 #include <janus/types.h>
 
+/// @brief How many failed checks of one case are printed in full.
+///
+/// Later failures still count and still fail the case, but print nothing, so a
+/// failing KTEST_EXPECT_*() in a loop cannot flood the serial log.
+#define KTEST_MAX_REPORTED_FAILURES 10
+
 /// @brief Execution state of one running test case.
 ///
 /// Every test body receives a pointer to it as the hidden parameter `ktest_ctx`.
-/// A helper function that uses KTEST_ASSERT_* must take a parameter with exactly
-/// that name and type (`ktest_ctx_t * ktest_ctx`), because the macros refer to it
-/// by name.
+/// A helper function that uses the KTEST_ASSERT_* / KTEST_EXPECT_* macros must
+/// take a parameter with exactly that name and type (`ktest_ctx_t * ktest_ctx`),
+/// because the macros refer to it by name.
 typedef struct ktest_ctx {
-    /// Set by the first failing assertion; the case is then reported as failed.
+    /// Set by the first failing check; the case is then reported as failed.
     bool failed;
+    /// Number of failed checks so far.
+    u32 failures;
 } ktest_ctx_t;
 
 /// @brief Descriptor of one registered test case, emitted by KTEST().
@@ -63,16 +71,69 @@ typedef struct ktest_case {
     void (*fn)(ktest_ctx_t * ktest_ctx);
 } ktest_case_t;
 
-/// @brief Record an assertion failure — do not call directly; use KTEST_ASSERT_*().
+/// @brief Record a failed check — do not call directly; use the KTEST_* macros.
 ///
-/// Marks @p ctx as failed and prints the failing expression with its location.
-/// It does not return from the test; the calling macro does that.
+/// Marks @p ctx as failed and prints the failing check with its location. It does
+/// not return from the test; an ASSERT macro does that itself.
+///
+/// @param ctx  Context of the running test case.
+/// @param file Source file of the failed check.
+/// @param line Source line of the failed check.
+/// @param expr Text of the failed check, e.g. `ASSERT_TRUE(ready)`.
+void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const * expr);
+
+/// @brief Record a failure with a message — do not call directly; use KTEST_FAIL().
+///
+/// @param ctx  Context of the running test case.
+/// @param file Source file of the failure.
+/// @param line Source line of the failure.
+/// @param fmt  kprintf() format of the message, followed by its arguments.
+void ktest_fail_message_impl(ktest_ctx_t * ctx, char const * file, int line, char const * fmt, ...)
+    __attribute__((format(printf, 4, 5)));
+
+/// @brief Compare two memory ranges — do not call directly; use KTEST_*_MEM_EQ().
+///
+/// On a mismatch, records the failure and prints how many bytes differ and the
+/// first differing byte of each range.
+///
+/// @param ctx  Context of the running test case.
+/// @param file Source file of the check.
+/// @param line Source line of the check.
+/// @param expr Text of the check, e.g. `ASSERT_MEM_EQ(buf, expected, 16)`.
+/// @param a    First range.
+/// @param b    Second range.
+/// @param size Number of bytes to compare.
+/// @return     Whether the ranges are equal.
+bool ktest_mem_eq_impl(
+    ktest_ctx_t * ctx, char const * file, int line, char const * expr, void const * a, void const * b, u64 size);
+
+/// @brief One operand of a failed comparison, captured by the EQ/NE/NULL macros.
+typedef struct ktest_value {
+    /// Source text of the operand.
+    char const * expr;
+    /// The value converted to u64; sign-extended for signed types.
+    u64 bits;
+    /// Size of the operand's type in bytes; hex output is limited to this width.
+    u8 size;
+    /// Print as signed decimal.
+    bool is_signed;
+    /// Print as an address (hex only).
+    bool is_pointer;
+} ktest_value_t;
+
+/// @brief Record a failed comparison — do not call directly; use the EQ/NE/NULL macros.
+///
+/// Like ktest_fail_impl(), then prints each operand's value on its own line. An
+/// operand that is just an integer literal or `NULL` is not repeated.
 ///
 /// @param ctx  Context of the running test case.
 /// @param file Source file of the failed assertion.
 /// @param line Source line of the failed assertion.
 /// @param expr Text of the failed assertion, e.g. `ASSERT_EQ(a, b)`.
-void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const * expr);
+/// @param lhs  The left operand.
+/// @param rhs  The right operand.
+void ktest_fail_compare_impl(
+    ktest_ctx_t * ctx, char const * file, int line, char const * expr, ktest_value_t lhs, ktest_value_t rhs);
 
 /// @brief Define and register a test case.
 ///
@@ -93,47 +154,168 @@ void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const 
 /// The explicit alignment matters: without it GCC pads each descriptor to 16
 /// bytes on x86_64, and the array walk in ktest_run_all() misreads them.
 /// `ktest_ctx` is marked unused so a test without assertions still compiles.
-#define KTEST(suite_id, name_id)                                                            \
-    static void ktest_fn_##suite_id##__##name_id(ktest_ctx_t * ktest_ctx);                  \
-    static ktest_case_t const ktest_case_##suite_id##__##name_id __used __section("ktests") \
-        __aligned(_Alignof(ktest_case_t)) = {                                               \
-            .suite = #suite_id,                                                             \
-            .name = #name_id,                                                               \
-            .fn = ktest_fn_##suite_id##__##name_id,                                         \
-    };                                                                                      \
+/// Test bodies are exempt from clang-tidy's readability-function-size and
+/// readability-function-cognitive-complexity: every check expands to several
+/// statements and an `if`, so a test with about ten checks would already exceed
+/// both thresholds. Helper functions with many checks need the same NOLINT.
+#define KTEST(suite_id, name_id)                                                                 \
+    static void ktest_fn_##suite_id##__##name_id(ktest_ctx_t * ktest_ctx);                       \
+    static ktest_case_t const ktest_case_##suite_id##__##name_id __used __section("ktests")      \
+        __aligned(_Alignof(ktest_case_t)) = {                                                    \
+            .suite = #suite_id,                                                                  \
+            .name = #name_id,                                                                    \
+            .fn = ktest_fn_##suite_id##__##name_id,                                              \
+    }; /* NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity) */ \
     static void ktest_fn_##suite_id##__##name_id(__unused ktest_ctx_t * ktest_ctx)
 
-/// @brief Fail the test and return from the current function if @p cond is false.
+// ---------------------------------------------------------------------------
+// Internal building blocks of the check macros. Every check exists in two
+// forms: KTEST_ASSERT_*() records the failure and returns from the function it
+// is written in, KTEST_EXPECT_*() records it and continues. The `on_fail`
+// argument is the statement that tells them apart.
+// ---------------------------------------------------------------------------
+
+#define KTEST_ON_FAIL_ASSERT_ return
+#define KTEST_ON_FAIL_EXPECT_ (void) 0
+
+#define KTEST_CHECK_BOOL_(holds, check_text, on_fail)                     \
+    do {                                                                  \
+        if (!(holds)) {                                                   \
+            ktest_fail_impl(ktest_ctx, __FILE__, __LINE__, (check_text)); \
+            on_fail;                                                      \
+        }                                                                 \
+    } while (0)
+
+// The unqualified type of x: the comma operator yields an rvalue, so a const
+// operand still gives an assignable temporary.
+#define KTEST_TYPEOF_UNQUAL_(x) __typeof__(((void) 0, (x)))
+
+#ifdef __CHAR_UNSIGNED__
+#define KTEST_CHAR_IS_SIGNED_ false
+#else
+#define KTEST_CHAR_IS_SIGNED_ true
+#endif
+
+#define KTEST_IS_SIGNED_(x)          \
+    _Generic((x),                    \
+        char: KTEST_CHAR_IS_SIGNED_, \
+        signed char: true,           \
+        short: true,                 \
+        int: true,                   \
+        long: true,                  \
+        long long: true,             \
+        default: false)
+
+// __builtin_classify_type() returns 5 (pointer_type_class) for pointers, in GCC and Clang.
+#define KTEST_IS_POINTER_(x) (__builtin_classify_type(x) == 5)
+
+static inline ktest_value_t ktest_value_(char const * expr, u64 bits, u8 size, bool is_signed, bool is_pointer)
+{
+    ktest_value_t const value = {
+        .expr = expr,
+        .bits = bits,
+        .size = size,
+        .is_signed = is_signed,
+        .is_pointer = is_pointer,
+    };
+    return value;
+}
+
+#define KTEST_VALUE_(text, x) ktest_value_((text), (u64) (x), sizeof(x), KTEST_IS_SIGNED_(x), KTEST_IS_POINTER_(x))
+
+// Each operand is evaluated once, into a temporary of its own type. The
+// temporaries are assigned inside the comparison, so the compiler sees the
+// original operands and warns exactly where a plain `a op b` would: a mixed-sign
+// comparison is still diagnosed, `unsigned_value == 0` is not. The result goes
+// into a variable first, keeping the assignments out of the `if` condition
+// (clang-tidy bugprone-assignment-in-if-condition). The callers pass the operand
+// texts, because stringizing here would show macros like NULL expanded.
+#define KTEST_CHECK_CMP_(a, op, b, check_text, a_text, b_text, on_fail)      \
+    do {                                                                     \
+        KTEST_TYPEOF_UNQUAL_(a) ktest_lhs_;                                  \
+        KTEST_TYPEOF_UNQUAL_(b) ktest_rhs_;                                  \
+        bool const ktest_holds_ = ((ktest_lhs_ = (a)) op(ktest_rhs_ = (b))); \
+        if (!ktest_holds_) {                                                 \
+            ktest_fail_compare_impl(ktest_ctx,                               \
+                                    __FILE__,                                \
+                                    __LINE__,                                \
+                                    (check_text),                            \
+                                    KTEST_VALUE_(a_text, ktest_lhs_),        \
+                                    KTEST_VALUE_(b_text, ktest_rhs_));       \
+            on_fail;                                                         \
+        }                                                                    \
+    } while (0)
+
+#define KTEST_CHECK_MEM_EQ_(a, b, size, check_text, on_fail)                                     \
+    do {                                                                                         \
+        if (!ktest_mem_eq_impl(ktest_ctx, __FILE__, __LINE__, (check_text), (a), (b), (size))) { \
+            on_fail;                                                                             \
+        }                                                                                        \
+    } while (0)
+
+// ---------------------------------------------------------------------------
+// Checks. ASSERT returns from the function it is written in: inside a helper
+// function, the test body keeps running after the helper returns (check
+// ktest_ctx->failed). EXPECT continues in any case. Either way the case fails.
+//
+// EQ, NE, NULL and NOT_NULL print the operands' values when they fail. Their
+// operands must be integers, enums, bools or pointers, and each is evaluated
+// exactly once. They compare in the operands' own types, so mixing signed and
+// unsigned operands is a compile error (-Wsign-compare), just like a plain ==:
+// cast one side explicitly.
+// ---------------------------------------------------------------------------
+
+/// @brief Fail and return unless @p cond is true.
+#define KTEST_ASSERT_TRUE(cond)  KTEST_CHECK_BOOL_((cond), "ASSERT_TRUE(" #cond ")", KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless @p cond is true.
+#define KTEST_EXPECT_TRUE(cond)  KTEST_CHECK_BOOL_((cond), "EXPECT_TRUE(" #cond ")", KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return unless @p cond is false.
+#define KTEST_ASSERT_FALSE(cond) KTEST_CHECK_BOOL_(!(cond), "ASSERT_FALSE(" #cond ")", KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless @p cond is false.
+#define KTEST_EXPECT_FALSE(cond) KTEST_CHECK_BOOL_(!(cond), "EXPECT_FALSE(" #cond ")", KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return unless @p a == @p b; prints both values on failure.
+#define KTEST_ASSERT_EQ(a, b)    KTEST_CHECK_CMP_(a, ==, b, "ASSERT_EQ(" #a ", " #b ")", #a, #b, KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless @p a == @p b; prints both values on failure.
+#define KTEST_EXPECT_EQ(a, b)    KTEST_CHECK_CMP_(a, ==, b, "EXPECT_EQ(" #a ", " #b ")", #a, #b, KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return unless @p a != @p b; prints both values on failure.
+#define KTEST_ASSERT_NE(a, b)    KTEST_CHECK_CMP_(a, !=, b, "ASSERT_NE(" #a ", " #b ")", #a, #b, KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless @p a != @p b; prints both values on failure.
+#define KTEST_EXPECT_NE(a, b)    KTEST_CHECK_CMP_(a, !=, b, "EXPECT_NE(" #a ", " #b ")", #a, #b, KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return unless the pointer @p ptr is NULL; prints it on failure.
+#define KTEST_ASSERT_NULL(ptr) \
+    KTEST_CHECK_CMP_(ptr, ==, NULL, "ASSERT_NULL(" #ptr ")", #ptr, "NULL", KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless the pointer @p ptr is NULL; prints it on failure.
+#define KTEST_EXPECT_NULL(ptr) \
+    KTEST_CHECK_CMP_(ptr, ==, NULL, "EXPECT_NULL(" #ptr ")", #ptr, "NULL", KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return if the pointer @p ptr is NULL.
+#define KTEST_ASSERT_NOT_NULL(ptr) \
+    KTEST_CHECK_CMP_(ptr, !=, NULL, "ASSERT_NOT_NULL(" #ptr ")", #ptr, "NULL", KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue if the pointer @p ptr is NULL.
+#define KTEST_EXPECT_NOT_NULL(ptr) \
+    KTEST_CHECK_CMP_(ptr, !=, NULL, "EXPECT_NOT_NULL(" #ptr ")", #ptr, "NULL", KTEST_ON_FAIL_EXPECT_)
+
+/// @brief Fail and return unless the first @p size bytes at @p a and @p b are equal.
 ///
-/// Only returns from the function it is written in: inside a helper function,
-/// the test body keeps running after the helper returns (check ktest_ctx->failed).
-#define KTEST_ASSERT_TRUE(cond)                                                       \
-    do {                                                                              \
-        if (!(cond)) {                                                                \
-            ktest_fail_impl(ktest_ctx, __FILE__, __LINE__, "ASSERT_TRUE(" #cond ")"); \
-            return;                                                                   \
-        }                                                                             \
-    } while (0)
+/// On failure, prints how many bytes differ and the first differing byte of each.
+#define KTEST_ASSERT_MEM_EQ(a, b, size) \
+    KTEST_CHECK_MEM_EQ_(a, b, size, "ASSERT_MEM_EQ(" #a ", " #b ", " #size ")", KTEST_ON_FAIL_ASSERT_)
+/// @brief Fail and continue unless the first @p size bytes at @p a and @p b are equal.
+#define KTEST_EXPECT_MEM_EQ(a, b, size) \
+    KTEST_CHECK_MEM_EQ_(a, b, size, "EXPECT_MEM_EQ(" #a ", " #b ", " #size ")", KTEST_ON_FAIL_EXPECT_)
 
-/// @brief Fail the test and return from the current function if @p cond is true.
-#define KTEST_ASSERT_FALSE(cond) KTEST_ASSERT_TRUE(!(cond))
-
-/// @brief Fail the test and return from the current function unless @p a == @p b.
-#define KTEST_ASSERT_EQ(a, b)                                                            \
-    do {                                                                                 \
-        if ((a) != (b)) {                                                                \
-            ktest_fail_impl(ktest_ctx, __FILE__, __LINE__, "ASSERT_EQ(" #a ", " #b ")"); \
-            return;                                                                      \
-        }                                                                                \
-    } while (0)
-
-/// @brief Fail the test and return from the current function unless @p a != @p b.
-#define KTEST_ASSERT_NE(a, b)                                                            \
-    do {                                                                                 \
-        if ((a) == (b)) {                                                                \
-            ktest_fail_impl(ktest_ctx, __FILE__, __LINE__, "ASSERT_NE(" #a ", " #b ")"); \
-            return;                                                                      \
-        }                                                                                \
+/// @brief Fail unconditionally with a kprintf()-style message, and return.
+///
+/// For conditions the other checks cannot express, e.g.
+/// `KTEST_FAIL("unexpected state %d", state);` in a `default:` branch.
+#define KTEST_FAIL(...)                                                      \
+    do {                                                                     \
+        ktest_fail_message_impl(ktest_ctx, __FILE__, __LINE__, __VA_ARGS__); \
+        return;                                                              \
     } while (0)
 
 /// @brief Run every registered test case, print the summary and end the run.
