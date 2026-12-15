@@ -18,7 +18,9 @@
       - files below a path component naming another architecture
         (e.g. subsys/drivers/arch/aarch64/tests/ when building x86_64)
       - files below a folder declared with janus_ktest_optional_dir(), for test
-        files that only a separate option builds (e.g. the negative control)
+        files that only a separate option builds (e.g. the negative control) and
+        for code this configuration does not build at all (e.g. the boot
+        protocols another architecture uses, declared by subsys/boot)
 
     The match is textual: a line starting with optional whitespace, then KTEST,
     optional whitespace and "(". A commented-out definition at the start of a line
@@ -127,7 +129,12 @@ endfunction()
 
 # Verify after linking that TARGET (a kernel ELF) contains every ktest case
 # defined in the registered sources, inside the ktests section. On a mismatch
-# the build fails and the ELF is removed. Called by janus_add_kernel().
+# the build fails and the ELF is removed. Called by janus_ktest_link_kernel().
+#
+#   janus_ktest_verify_kernel(<target> [EXCLUDED_SOURCES file.c ...])
+#
+# EXCLUDED_SOURCES are registered sources deliberately not linked into this
+# image (janus_ktest_add_cases(... ONLY_WITH ...)); their cases are not expected.
 function(janus_ktest_verify_kernel TARGET)
     if(NOT JANUS_ENABLE_KTEST)
         return()
@@ -135,14 +142,21 @@ function(janus_ktest_verify_kernel TARGET)
     if(NOT CMAKE_NM)
         message(FATAL_ERROR "JANUS_ENABLE_KTEST=ON needs nm (CMAKE_NM) to verify ${TARGET}.")
     endif()
+    cmake_parse_arguments(ARG "" "" "EXCLUDED_SOURCES" ${ARGN})
 
     _janus_ktest_sources_file(_sources_file)
     _janus_ktest_cases_file(${TARGET} _cases_file)
+    # Written even when empty, so a source excluded in an earlier configure is not left behind.
+    set(_excluded_file "${CMAKE_BINARY_DIR}/ktest/${TARGET}.excluded")
+    list(JOIN ARG_EXCLUDED_SOURCES "\n" _excluded_content)
+    file(CONFIGURE OUTPUT "${_excluded_file}" CONTENT "${_excluded_content}\n" @ONLY)
+
     add_custom_command(TARGET ${TARGET} POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
             -D "NM=${CMAKE_NM}"
             -D "ELF=$<TARGET_FILE:${TARGET}>"
             -D "SOURCES_FILE=${_sources_file}"
+            -D "EXCLUDED_FILE=${_excluded_file}"
             -D "SOURCE_ROOT=${CMAKE_SOURCE_DIR}"
             -D "CASES_FILE=${_cases_file}"
             -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/KtestVerifyElf.cmake"

@@ -18,9 +18,11 @@
       - a case in the image that no KTEST line defines (e.g. a wrapper macro)
 
     Inputs (-D): NM, ELF, SOURCES_FILE (one absolute path per line), SOURCE_ROOT.
-    Optional: CASES_FILE. On success the verified cases are written there, one
-    "suite.name" per line in registry order, for the per-case CTest tests
-    (KtestTests.cmake). On failure it is removed together with the ELF.
+    Optional: EXCLUDED_FILE, the sources deliberately not linked into this image
+    (same format); their cases are not expected. CASES_FILE: on success the
+    verified cases are written there, one "suite.name" per line in registry
+    order, for the per-case CTest tests (KtestTests.cmake). On failure it is
+    removed together with the ELF.
 ]]
 
 # Script mode does not inherit the project's policies: without this, CMake 3.x
@@ -69,9 +71,17 @@ set(_def_prefix "^[ \t]*KTEST[ \t]*\\(")
 set(_def_full "^[ \t]*KTEST[ \t]*\\([ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*,[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*\\)")
 
 file(STRINGS "${SOURCES_FILE}" _sources)
+# Sources deliberately not linked into this image (janus_ktest_add_cases(ONLY_WITH)).
+set(_excluded "")
+if(EXCLUDED_FILE AND EXISTS "${EXCLUDED_FILE}")
+    file(STRINGS "${EXCLUDED_FILE}" _excluded)
+endif()
 set(_expected "")        # keys "<suite>__<name>"
 set(_expected_files "")  # parallel list: source file of each key
 foreach(_src IN LISTS _sources)
+    if(_src IN_LIST _excluded)
+        continue()
+    endif()
     cmake_path(RELATIVE_PATH _src BASE_DIRECTORY "${SOURCE_ROOT}" OUTPUT_VARIABLE _rel)
     if(NOT EXISTS "${_src}")
         list(APPEND _errors "registered test source does not exist: ${_rel}")

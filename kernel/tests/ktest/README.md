@@ -112,6 +112,10 @@ The operands of `EQ`, `NE`, `NULL` and `NOT_NULL` must be integers, enums, bools
 
 Test files outside any module, such as the framework's self-tests here, are registered with `janus_ktest_add_cases(<name> SOURCES ...)`.
 
+Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>`, and only those images are expected to contain them. The Multiboot2 parser tests (`kernel/subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
+
+**No `memset` or `memcpy`:** the kernel provides neither (the `mem` library has `mem_set` and `mem_copy`), but the compiler may emit calls to them for an aggregate initializer such as `u64 values[16] = {0}`, for a local array initialized at run time, or for a loop that fills a buffer with a constant. Depending on the compiler and optimization level the link then fails, for example on aarch64-gcc or in a Release build. Make such arrays `static` (zeroed in `.bss`, or `static const` with a constant initializer) and fill buffers with values that differ per element.
+
 ## Where test files live
 
 A test that is never compiled or never linked cannot fail, so with `JANUS_ENABLE_KTEST=ON` two checks make sure every test actually runs:
@@ -124,7 +128,7 @@ The rules that keep these checks reliable:
 - **Module tests** go in `<module>/tests/`, where they are built automatically.
 - **Architecture-specific tests** go in `<module>/arch/<arch>/tests/`. The check skips every path that contains a folder named after another architecture, so an x86_64-only test does not fail an aarch64 build.
 - **Never wrap a `KTEST` in `#ifdef`.** Put the case in an architecture folder instead. A tool cannot tell a deliberately excluded case from a forgotten one.
-- **Opt-in test files** (built only by a separate option) go in their own folder, declared with `janus_ktest_optional_dir(<folder>)` next to the option. The check skips that folder.
+- **Opt-in test files** (built only by a separate option) go in their own folder, declared with `janus_ktest_optional_dir(<folder>)` next to the option. The check skips that folder. The boot subsystem declares the folders of protocols the current architecture does not build the same way, so the Multiboot2 tests do not fail an aarch64 build.
 - **Write each test literally as `KTEST(suite, name)` on one line**, with no `__` in suite or name and no macro wrapping it. Each (suite, name) pair must be unique across all test sources.
 
 Both checks read source text: a line of a block comment that starts with `KTEST(` is mistaken for a definition and reported. A newly added `.c` file triggers a reconfigure; adding the first `KTEST` to an existing non-test file only takes effect at the next configure. The post-link check needs `nm` from the toolchain (`CMAKE_NM`).
