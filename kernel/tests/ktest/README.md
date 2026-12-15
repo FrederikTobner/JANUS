@@ -101,7 +101,7 @@ Values print as signed or unsigned decimal plus hex in the operand's own width, 
 
 ```text
 [ RUN  ] mm.page_alloc_is_page_aligned
-    <source dir>/kernel/subsys/mm/tests/pmm_test.c:24: ASSERT_EQ(page & 0xFFF, 0)
+    kernel/subsys/mm/tests/pmm_test.c:24: ASSERT_EQ(page & 0xFFF, 0)
       page & 0xFFF == 291 (0x123)
 [ FAIL ] mm.page_alloc_is_page_aligned (1 failed check)
 ```
