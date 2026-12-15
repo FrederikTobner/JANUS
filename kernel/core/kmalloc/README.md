@@ -16,14 +16,17 @@ Core-layer kernel heap allocator service.
 
 ## Verification
 
-Build with `-DJANUS_TEST_KMALLOC=ON` to run the kmalloc self-test from
-`kmain` right after allocator initialization:
+The allocator's tests are ktest cases in `tests/kmalloc_test.c` (suite
+`kmalloc`). They run after the heap is initialized and cover allocation and
+alignment across size classes, rejected sizes, `kcalloc` zero-fill, `krealloc`
+in place, across classes and with `NULL`/zero size, `kfree(NULL)`, the usage
+statistics, and slab growth and page reclaim:
 
 ```bash
-cmake --preset x86_64-gcc -DJANUS_TEST_KMALLOC=ON
+cmake --preset x86_64-gcc -D JANUS_ENABLE_KTEST=ON
 cmake --build --preset x86_64-gcc
-qemu-system-x86_64 -cdrom build-x86_64-gcc/janus_x86_64.iso -serial stdio
+ctest --preset x86_64-gcc -R 'ktest\.kmalloc\.' --output-on-failure
 ```
 
-A successful run prints `[kmalloc-test] all 11 cases passed`. Any failing
-case panics with a case-specific message.
+See [kernel/tests/ktest/README.md](../../tests/ktest/README.md) for how ktest
+runs and reports cases.

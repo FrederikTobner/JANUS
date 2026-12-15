@@ -31,7 +31,6 @@
 #include <kio/die.h>
 #include <kio/output.h>
 #include <kmain/fault_test.h>
-#include <kmain/kmalloc_test.h>
 #include <kmain/output_sink.h>
 #include <kmalloc/slab_allocator.h>
 #include <mm/pmm.h>
@@ -87,10 +86,6 @@ __noreturn void kernel_main(void)
         kpanic("kmalloc_init failed: %d", slab_allocator_err);
     }
     kprintf("Kernel heap allocator initialized\n");
-
-#ifdef JANUS_TEST_KMALLOC
-    kmain_kmalloc_test();
-#endif
 
 #ifdef JANUS_ENABLE_KTEST
     ktest_run_all();
