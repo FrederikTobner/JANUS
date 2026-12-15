@@ -89,6 +89,13 @@ ASM_VALIDATE_BOOL_MACRO(ASM_CAP_FAULT_ADDRESS_REGISTER);
 ASM_VALIDATE_BOOL_MACRO(ASM_CAP_EXCEPTION_STACK_REGISTER);
 #endif
 
+// Semihosting calls to the host (debugger or emulator) are available.
+#ifndef ASM_CAP_SEMIHOSTING
+#error "Missing required macro: ASM_CAP_SEMIHOSTING"
+#else
+ASM_VALIDATE_BOOL_MACRO(ASM_CAP_SEMIHOSTING);
+#endif
+
 #ifndef ASM_CAP_PAGE_TABLE_BASE_MODEL_SPLIT
 #error "Missing required macro: ASM_CAP_PAGE_TABLE_BASE_MODEL_SPLIT"
 #else

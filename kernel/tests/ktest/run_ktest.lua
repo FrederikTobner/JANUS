@@ -9,6 +9,11 @@
 -- produced no usable results: CTest marks every case test "Not Run" when it
 -- fails, so failing for a single case would hide which case it was.
 --
+-- After the verdict line the kernel ends QEMU itself (ktest_exit.c), so the
+-- runner reads until QEMU exits and checks that the exit status matches the
+-- verdict (ktest_log.EXIT_PASS / EXIT_FAIL). A mismatch, or a QEMU that only
+-- stops at the timeout, fails the run: the exit path is broken.
+--
 -- Exit codes: 0 usable results, 1 broken run, 2 usage, 77 skipped (no QEMU or
 -- firmware). When skipped, the log holds only the SKIP line, so the case tests,
 -- which CTest still runs after a skipped fixture, report skipped too.
@@ -130,7 +135,9 @@ local function build_command(a, pidfile)
         "-serial", "file:/dev/stdout",
         "-display", "none",
         "-monitor", "none",
-        "-no-reboot", "-no-shutdown",
+        -- No -no-shutdown: since QEMU 9, isa-debug-exit ends the run as a guest
+        -- shutdown with an exit code, which -no-shutdown would turn into a pause.
+        "-no-reboot",
         "-L", "pc-bios",
         "-pidfile", shq(pidfile),
     }
@@ -141,6 +148,32 @@ local function build_command(a, pidfile)
     end
 
     return table.concat(parts, " ") .. " 2>&1"
+end
+
+-- timeout(1)'s exit status when it had to stop QEMU: 124 after SIGTERM, 137 after
+-- the SIGKILL that -k sends when QEMU ignores SIGTERM.
+local TIMEOUT_STATUS = { [124] = true, [137] = true }
+
+--- Exit status of the shell command, from the results of pipe:close().
+--- @return number|nil the status (128 + signal for a signal), nil if Lua 5.1
+--- or LuaJIT cannot report it
+local function exit_status(_, how, code)
+    if how == "exit" then
+        return code
+    elseif how == "signal" then
+        return 128 + code
+    end
+    return nil
+end
+
+--- " (QEMU exited with status N)" or " (timed out)" to append to a failure, or "".
+local function status_note(status)
+    if status == nil then
+        return ""
+    elseif TIMEOUT_STATUS[status] then
+        return " (timed out)"
+    end
+    return " (QEMU exited with status " .. status .. ")"
 end
 
 --- Boot once, write the log, and decide whether the run produced usable results.
@@ -178,6 +211,7 @@ local function run(a)
     local active_case = nil -- started but not finished
     local crash = nil -- crash marker seen
     local summary_run, summary_pass, summary_fail = nil, nil, nil
+    local verdict = nil -- "PASS" or "FAIL" from the final verdict line
 
     for line in pipe:lines() do
         captured[#captured + 1] = line
@@ -206,25 +240,38 @@ local function run(a)
             if run_n then
                 summary_run, summary_pass, summary_fail = run_n, pass_n, fail_n
             end
-            if ktest_log.verdict(line) then
-                -- The kernel halts after the verdict; QEMU would idle until the timeout.
-                break
-            end
+            -- No break on the verdict: the kernel now ends QEMU itself, and its
+            -- exit status is checked against the verdict below.
+            verdict = verdict or ktest_log.verdict(line)
         end
     end
 
-    kill_pidfile(pidfile)
-    logf:close()
-    pipe:close()
+    local status = nil
+    if crash then
+        -- A panic halts the kernel without ending QEMU: stop it here.
+        kill_pidfile(pidfile)
+        logf:close()
+        pipe:close()
+    else
+        -- EOF: QEMU exited on its own, or timeout(1) stopped it (and waited for it).
+        status = exit_status(pipe:close())
+        os.remove(pidfile)
+        logf:close()
+    end
 
     if not saw_banner then
-        local why = crash and (" (" .. crash .. " before the ktest run)") or ""
+        local why = crash and (" (" .. crash .. " before the ktest run)") or status_note(status)
         return RC_FAIL, "FAIL: ktest banner was not seen" .. why, captured
     end
     if crash then
         if active_case then
             return RC_PASS, crash .. " while running " .. active_case
                 .. "; reported by that case's test", captured
+        end
+        if verdict then
+            return RC_FAIL, "FAIL: " .. crash .. " after the verdict line: ktest_exit() could not end "
+                .. "QEMU (on aarch64, QEMU was started without -semihosting-config; see "
+                .. "QEMU_KTEST_EXIT_FLAGS)", captured
         end
         return RC_FAIL, "FAIL: " .. crash .. " outside any test case", captured
     end
@@ -233,7 +280,7 @@ local function run(a)
             return RC_PASS, active_case .. " did not finish before the timeout; "
                 .. "reported by that case's test", captured
         end
-        return RC_FAIL, "FAIL: ktest summary was not reported", captured
+        return RC_FAIL, "FAIL: ktest summary was not reported" .. status_note(status), captured
     end
     if summary_run <= 0 then
         return RC_FAIL, "FAIL: no ktest case is registered", captured
@@ -243,9 +290,32 @@ local function run(a)
             "FAIL: inconsistent summary (%d run, %d passed, %d failed; %d cases started)",
             summary_run, summary_pass, summary_fail, cases_started), captured
     end
+    if not verdict then
+        return RC_FAIL, "FAIL: no verdict line after the summary" .. status_note(status), captured
+    end
+    if (verdict == "PASS") ~= (summary_fail == 0) then
+        return RC_FAIL, string.format("FAIL: verdict KTEST: %s contradicts the summary (%d failed)",
+            verdict, summary_fail), captured
+    end
+
+    -- The kernel must end QEMU with the status that matches its verdict.
+    local expected = verdict == "PASS" and ktest_log.EXIT_PASS or ktest_log.EXIT_FAIL
+    local exit_note
+    if status == nil then
+        exit_note = "QEMU exit status not checked: this Lua cannot report it"
+    elseif TIMEOUT_STATUS[status] then
+        return RC_FAIL, "FAIL: the kernel printed its verdict, but QEMU did not exit until the timeout. "
+            .. "Was QEMU started without the ktest exit device (QEMU_KTEST_EXIT_FLAGS)?", captured
+    elseif status ~= expected then
+        return RC_FAIL, string.format("FAIL: QEMU exited with status %d, but verdict KTEST: %s should "
+            .. "give %d", status, verdict, expected), captured
+    else
+        exit_note = string.format("QEMU exit status %d", status)
+    end
+
     return RC_PASS, string.format(
-        "run completed: %d run, %d passed, %d failed (each case is reported by its own test)",
-        summary_run, summary_pass, summary_fail), captured
+        "run completed: %d run, %d passed, %d failed, %s (each case is reported by its own test)",
+        summary_run, summary_pass, summary_fail, exit_note), captured
 end
 
 local a = parse_args(arg)

@@ -12,6 +12,10 @@
 function(janus_configure_qemu_aarch64)
     set(QEMU_BINARY qemu-system-aarch64 PARENT_SCOPE)
     set(QEMU_MACHINE_FLAGS -M virt -cpu cortex-a72 -device ramfb PARENT_SCOPE)
+    # How a ktest kernel ends QEMU with its exit status (kernel/tests/ktest/src/ktest_exit.c):
+    # the semihosting SYS_EXIT call. Semihosting also lets the guest open host
+    # files, so it is only enabled for ktest builds, which only call SYS_EXIT.
+    set(QEMU_KTEST_EXIT_FLAGS -semihosting-config enable=on,target=native PARENT_SCOPE)
     set(QEMU_INSTALL_HINT
         "Install QEMU:"
         "  Arch: sudo pacman -S qemu-system-aarch64"

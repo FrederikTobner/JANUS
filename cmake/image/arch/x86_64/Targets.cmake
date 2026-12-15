@@ -12,6 +12,8 @@
 function(janus_configure_qemu_x86_64)
     set(QEMU_BINARY qemu-system-x86_64 PARENT_SCOPE)
     set(QEMU_MACHINE_FLAGS "" PARENT_SCOPE)
+    # How a ktest kernel ends QEMU with its exit status (kernel/tests/ktest/src/ktest_exit.c).
+    set(QEMU_KTEST_EXIT_FLAGS -device isa-debug-exit,iobase=0xf4,iosize=0x04 PARENT_SCOPE)
     set(QEMU_INSTALL_HINT
         "Install QEMU:"
         "  Arch: sudo pacman -S qemu-system-x86"

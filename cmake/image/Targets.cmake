@@ -238,6 +238,14 @@ function(janus_setup_targets)
     include("${CMAKE_SOURCE_DIR}/cmake/image/arch/${JANUS_TARGET_ARCH}/Targets.cmake")
     cmake_language(CALL janus_configure_qemu_${JANUS_TARGET_ARCH})
 
+    # A ktest kernel ends QEMU itself once its tests ran. Every QEMU invocation
+    # (run/debug targets and the test runners) gets the exit device, so the run
+    # stops with the verdict as its exit status instead of halting or, on
+    # aarch64, faulting on the semihosting trap.
+    if(JANUS_ENABLE_KTEST)
+        list(APPEND QEMU_MACHINE_FLAGS ${QEMU_KTEST_EXIT_FLAGS})
+    endif()
+
     # 2. Check external tools (uses QEMU_BINARY from arch layer)
     janus_check_required_tools()
 

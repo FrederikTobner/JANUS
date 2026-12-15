@@ -31,6 +31,7 @@
 #define ASM_CAP_FAULT_ADDRESS_REGISTER 1 // AArch64 has a fault address register called FAR_EL1
 #define ASM_CAP_EXCEPTION_STACK_REGISTER \
     1 // AArch64 has an exception stack pointer register called SP_EL1, which is set via MSR
+#define ASM_CAP_SEMIHOSTING                 1 // AArch64 semihosting traps via HLT #0xF000 (QEMU: -semihosting-config)
 
 // AArch64 uses a split page table base model (TTBR0_EL1 and TTBR1_EL1)
 #define ASM_CAP_PAGE_TABLE_BASE_MODEL_SPLIT 1

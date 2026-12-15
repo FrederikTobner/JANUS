@@ -8,7 +8,7 @@ This directory contains the optional in-kernel runtime test framework and the ho
 | --- | --- |
 | `include/ktest/ktest.h` | Public `KTEST()` and assertion API used by kernel modules. |
 | `src/ktest.c` | Registry walker and summary reporter. |
-| `src/ktest_exit.c` | QEMU exit handling for pass/fail exit codes. |
+| `src/ktest_exit.c` | Ends QEMU after the verdict with exit status 33 (pass) or 35 (fail). |
 | `run_ktest.lua` | Host-side Lua runner: boots the built ISO once and writes the serial log (CTest test `ktest_boot_<proto>`). |
 | `check_ktest_case.lua` | Judges one case from that log (CTest test `ktest.<suite>.<name>-<proto>`). |
 | `ktest_log.lua` | The serial output format, shared by both scripts. |
@@ -36,8 +36,10 @@ Every case is its own CTest test, named `ktest.<suite>.<name>-<proto>` (e.g. `kt
 The kernel runs all cases in one boot, so the tests of one ISO share that boot:
 
 - `build_iso-<proto>` builds the ISO (shared with the smoke tests).
-- `ktest_boot_<proto>` boots it once in QEMU and writes the serial output to `ktest-<proto>.log` in the build directory. It fails only when the run gave no usable results: no ktest banner, a panic outside any case, no summary, or an inconsistent summary. A failing case does not fail it: when it fails, CTest reports every case test as "Not Run".
+- `ktest_boot_<proto>` boots it once in QEMU and writes the serial output to `ktest-<proto>.log` in the build directory. It fails only when the run gave no usable results: no ktest banner, a panic outside any case, no summary, an inconsistent summary or verdict, or a QEMU exit status that does not match the verdict (see below). A failing case does not fail it: when it fails, CTest reports every case test as "Not Run".
 - `ktest.<suite>.<name>-<proto>` prints the case's own lines from the log, including the failed assertion with file and line, and passes on `[  OK  ]`. It fails on `[ FAIL ]`, when the run crashed or timed out while the case was running, or when the run ended before the case was reached (the message names the case that crashed).
+
+After printing its verdict, the kernel ends QEMU itself: with exit status `33` after `KTEST: PASS` and `35` after `KTEST: FAIL`. It does this through `isa-debug-exit` on x86_64 and the semihosting `SYS_EXIT` call on aarch64. With `JANUS_ENABLE_KTEST=ON`, CMake appends the matching flags (`QEMU_KTEST_EXIT_FLAGS`, set in `cmake/image/arch/<arch>/Targets.cmake`) to `QEMU_MACHINE_FLAGS`, which this runner, the smoke runner and the `run-<proto>` / `debug-<proto>` targets use. So a `run-limine` of a ktest build also exits once the tests ran. The boot test reads until QEMU exits and fails if the status does not match the verdict, or if QEMU only stopped at the timeout, because then the exit path is broken. The runner does not pass `-no-shutdown`: since QEMU 9, `isa-debug-exit` ends the run as a guest shutdown, which that flag turns into a pause.
 
 After a `KERNEL PANIC` or `CPU EXCEPTION` the runner keeps reading up to the `System halted.` line that ends every panic, so the reason and register dump are in the log and in the crashing case's output.
 
@@ -51,9 +53,12 @@ The host-side runner is deliberately kept separate from the smoke harness. Smoke
 
 ```bash
 lua kernel/tests/ktest/run_ktest.lua --qemu qemu-system-x86_64 \
+    --machine "-device isa-debug-exit,iobase=0xf4,iosize=0x04" \
     --iso build-x86_64-gcc/janus_x86_64.iso --log /tmp/ktest.log
 lua kernel/tests/ktest/check_ktest_case.lua --log /tmp/ktest.log --case mm.page_alloc_is_page_aligned
 ```
+
+`--machine` must include the exit flags (on aarch64: `-M virt -cpu cortex-a72 -device ramfb -semihosting-config enable=on,target=native`, plus `--require-bios --bios <firmware>`). Without them the boot test fails: x86_64 waits for the timeout, and aarch64 takes a CPU exception on the semihosting trap. `ctest -V -R ktest_boot` prints the exact command line CMake uses.
 
 Both exit with `0` on success, `1` on failure, `2` on usage errors and `77` when skipped.
 

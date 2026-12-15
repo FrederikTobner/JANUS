@@ -14,6 +14,12 @@ M.BANNER = "==== ktest ===="
 M.CRASH_MARKERS = { "KERNEL PANIC", "CPU EXCEPTION" }
 M.HALT_MARKER = "System halted."
 
+-- After the verdict the kernel ends QEMU with one of these exit statuses
+-- (kernel/tests/ktest/src/ktest_exit.c): through isa-debug-exit on x86_64 and
+-- semihosting on aarch64, added to QEMU's flags by QEMU_KTEST_EXIT_FLAGS.
+M.EXIT_PASS = 33
+M.EXIT_FAIL = 35
+
 -- First line of the log when run_ktest.lua skipped the boot (no QEMU/firmware).
 M.SKIP_PREFIX = "SKIP:"
 

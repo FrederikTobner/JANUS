@@ -143,7 +143,13 @@ void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const 
 /// (run_ktest.lua) reads. An empty registry counts as a failure.
 __noreturn void ktest_run_all(void);
 
-/// @brief Stop the kernel after the verdict has been printed.
+/// @brief End the QEMU run after the verdict has been printed.
+///
+/// QEMU exits with status 33 when @p passed is true and 35 otherwise, which the
+/// host runner checks against the verdict line. This needs the exit device the
+/// build adds to QEMU's flags with JANUS_ENABLE_KTEST: `isa-debug-exit` on
+/// x86_64, semihosting on AArch64. Without it, x86_64 halts; AArch64 takes a CPU
+/// exception, because the semihosting trap has no handler.
 ///
 /// @param passed Whether every case passed.
 __noreturn void ktest_exit(bool passed);
