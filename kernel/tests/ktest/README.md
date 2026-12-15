@@ -43,7 +43,7 @@ After printing its verdict, the kernel ends QEMU itself: with exit status `33` a
 
 After a `KERNEL PANIC` or `CPU EXCEPTION` the runner keeps reading up to the `System halted.` line that ends every panic, so the reason and register dump are in the log and in the crashing case's output.
 
-When QEMU or firmware is missing, the boot test and every case test report as skipped (exit code `77`). `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out.
+When QEMU or firmware is missing, the boot test and every case test report as skipped (exit code `77`). `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out. CI treats a skipped test, or no registered test at all, as a failure, so the ktest jobs cannot pass without running.
 
 On aarch64, CMake looks for UEFI firmware in the distribution paths (`/usr/share/AAVMF`, `/usr/share/edk2/aarch64`, `/usr/share/qemu-efi-aarch64`) and then for the `edk2-aarch64-code.fd` that QEMU ships in its own `share/qemu` folder. To use a specific image, configure with `-D AARCH64_UEFI_FIRMWARE=<path>`.
 
