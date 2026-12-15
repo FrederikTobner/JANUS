@@ -160,14 +160,31 @@ fmt_format_uint(fmt_putc_fn putc, void * context, u64 value, u32 base, bool uppe
 
 static s32 fmt_format_int(fmt_putc_fn putc, void * context, s64 value, u32 width, char pad, bool left)
 {
+    if (value >= 0) {
+        return fmt_format_uint(putc, context, (u64) value, 10, false, width, pad, left);
+    }
+
     s32 count = 0;
-    u64 absval = (value < 0) ? -(u64) value : (u64) value;
-    if (value < 0) {
-        putc('-', context);
-        ++count;
-        if (width > 0) {
-            --width;
+    u64 const absval = -(u64) value;
+
+    // Space padding goes before the sign ("  -42"), zero padding after it
+    // ("-0042"), as in C's printf.
+    if (!left && pad == ' ') {
+        u32 digits = 1;
+        for (u64 rest = absval / 10; rest != 0; rest /= 10) {
+            ++digits;
         }
+        for (u32 used = digits + 1; used < width; ++used) {
+            putc(' ', context);
+            ++count;
+        }
+        width = 0;
+    }
+
+    putc('-', context);
+    ++count;
+    if (width > 0) {
+        --width;
     }
     count += fmt_format_uint(putc, context, absval, 10, false, width, pad, left);
     return count;
