@@ -13,10 +13,9 @@ configure_file(
 # Used to indicate that the kernel is being built (as opposed to userland code)
 add_compile_definitions(JANUS_KERNEL=1)
 
+# Only kmain sees the JANUS_ENABLE_KTEST define (kernel/kmain/CMakeLists.txt), so
+# toggling the option rebuilds kmain and the tests, not the whole kernel.
 option(JANUS_ENABLE_KTEST "Compile and run the in-kernel ktest suite" OFF)
-if(JANUS_ENABLE_KTEST)
-    add_compile_definitions(JANUS_ENABLE_KTEST=1)
-endif()
 
 # In-kernel test helpers. Included before any module is added: every module's
 # <module>/tests/ is picked up as it is created (see KtestRegistration.cmake).

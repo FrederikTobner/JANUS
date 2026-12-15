@@ -14,13 +14,12 @@ if(JANUS_TEST_KMALLOC)
     if(JANUS_TEST_FAULTS)
         message(FATAL_ERROR "JANUS_TEST_FAULTS and JANUS_TEST_KMALLOC are mutually exclusive")
     endif()
-    if(JANUS_ENABLE_KTEST)
-        message(FATAL_ERROR "JANUS_ENABLE_KTEST is mutually exclusive with JANUS_TEST_FAULTS and JANUS_TEST_KMALLOC")
-    endif()
     add_compile_definitions(JANUS_TEST_KMALLOC=1)
 endif()
 
-if(JANUS_TEST_FAULTS AND JANUS_ENABLE_KTEST)
+# ktest replaces the end of kernel_main, so it cannot be combined with the other
+# in-kernel self-tests.
+if(JANUS_ENABLE_KTEST AND (JANUS_TEST_FAULTS OR JANUS_TEST_KMALLOC))
     message(FATAL_ERROR "JANUS_ENABLE_KTEST is mutually exclusive with JANUS_TEST_FAULTS and JANUS_TEST_KMALLOC")
 endif()
 
@@ -39,8 +38,10 @@ janus_add_subsys(kmain SOURCES ${INIT_SOURCES}
 )
 
 # main.c calls ktest_run_all(); the test cases themselves are linked into each
-# kernel image by janus_add_kernel().
+# kernel image by janus_add_kernel(). main.c is the only reader of the define, so
+# it is set for kmain alone rather than for the whole kernel.
 if(JANUS_ENABLE_KTEST)
+    target_compile_definitions(kmain PRIVATE JANUS_ENABLE_KTEST=1)
     target_include_directories(kmain PRIVATE "${CMAKE_SOURCE_DIR}/kernel/tests/ktest/include")
 endif()
 
