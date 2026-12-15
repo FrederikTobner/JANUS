@@ -23,6 +23,7 @@
 /// Constants and structures for the Multiboot2 protocol.
 /// See: https://www.gnu.org/software/grub/manual/multiboot2/multiboot.html
 
+#include <boot/context.h>
 #include <janus/attributes.h>
 #include <janus/types.h>
 
@@ -171,5 +172,22 @@ static __always_inline __pure bool multiboot_is_end_tag(multiboot_tag_t * tag)
 {
     return tag->type == MULTIBOOT2_TAG_TYPE_END && tag->size == 8;
 }
+
+/// @brief Populate a boot context from a Multiboot2 magic value and info structure
+///
+/// The parser behind boot_init(), which passes the values stashed at boot; the
+/// ktest cases call it with constructed info structures. Validates the magic
+/// number, walks the tag list (framebuffer and memory map tags; other tags are
+/// skipped) and sets every boot context field it owns unconditionally.
+///
+/// Multiboot2 is identity-mapped: the HHDM offset is 0 and the kernel's
+/// physical and virtual bases are identical.
+///
+/// @param boot_context Boot context to populate
+/// @param magic        Value the bootloader passed in EAX
+/// @param info         Multiboot2 information structure
+/// @return JANUS_OK on success, JANUS_ENODEV for a wrong magic value,
+///         JANUS_EINVAL for a NULL or malformed info structure
+error_t multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info);
 
 #endif /* JANUS_MULTIBOOT2_PROTOCOL_H */

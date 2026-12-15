@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (C) 2025 by Frederik Tobner                                     *
+ * Copyright (C) 2026 by Frederik Tobner                                     *
  *                                                                           *
  * This file is part of JANUS.                                               *
  *                                                                           *
@@ -14,28 +14,31 @@
  * License for more details.                                                 *
  ****************************************************************************/
 
-/// @file kmalloc_test.h
-/// @brief Kernel heap allocator self-test (build-flag guarded).
+/// @file asm/semihosting.h
+/// @brief Public asm semihosting entry point.
+
+#ifndef ASM_SEMIHOSTING_H
+#define ASM_SEMIHOSTING_H
+
+#include <asm/capabilities.h>
+
+#if ASM_CAP_SEMIHOSTING
+#include <arch/impl/asm/semihosting.h>
+#include <janus/attributes.h>
+#include <janus/types.h>
+
+/// @brief Issue a semihosting call to the host (debugger or emulator).
 ///
-/// Only declared/compiled when JANUS_TEST_KMALLOC is defined. Used to verify
-/// kmalloc/kcalloc/krealloc/kfree behave correctly before relying on them
-/// elsewhere in the kernel.
-
-#ifndef KMAIN_KMALLOC_TEST_H
-#define KMAIN_KMALLOC_TEST_H
-
-#ifdef JANUS_TEST_KMALLOC
-
-/// @brief Run the kernel heap allocator self-test.
+/// Only safe when a semihosting host is attached (QEMU: `-semihosting-config
+/// enable=on`); otherwise the trap instruction raises a CPU exception.
 ///
-/// Exercises kmalloc(), kcalloc(), krealloc() and kfree() with a fixed
-/// sequence of allocation patterns and validates the reported heap
-/// statistics. Panics with a message identifying the failing case if any
-/// check fails; otherwise returns normally so the kernel continues booting.
-///
-/// Must be called after kmalloc_init() has completed successfully.
-void kmain_kmalloc_test(void);
+/// @param op    Semihosting operation number.
+/// @param param Operation parameter, usually the address of a parameter block.
+/// @return      The host's result.
+static __always_inline u64 asm_semihosting_call(u64 op, u64 param)
+{
+    return arch_asm_semihosting_call(op, param);
+}
+#endif /* ASM_CAP_SEMIHOSTING */
 
-#endif /* JANUS_TEST_KMALLOC */
-
-#endif /* KMAIN_KMALLOC_TEST_H */
+#endif /* ASM_SEMIHOSTING_H */

@@ -83,21 +83,22 @@ __cold void boot_early_params(u64 * hhdm_offset, phys_addr_t * kernel_phys_base,
 
 /// @brief Initialize the boot context from Multiboot2 info
 ///
-/// Validates the stashed magic number, walks the tag list to extract
-/// framebuffer info (if present), and populates the boot context.
-/// Sets every field unconditionally to avoid uninitialized reads.
-///
-/// Multiboot2 is identity-mapped — the HHDM offset is 0 and kernel
-/// physical/virtual bases are identical.
+/// Parses the magic number and info pointer stashed by assembly; see
+/// multiboot2_parse_info().
 ///
 /// @param boot_context Boot context to populate
 /// @return 0 on success, non-zero on failure
 __cold error_t boot_init(boot_context_t * boot_context)
 {
-    if (UNLIKELY(g_mb2_magic != MULTIBOOT2_BOOTLOADER_MAGIC)) {
+    return multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
+}
+
+__cold error_t multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info)
+{
+    if (UNLIKELY(magic != MULTIBOOT2_BOOTLOADER_MAGIC)) {
         return JANUS_ENODEV; // Magic number mismatch - not booted by a Multiboot2-compliant bootloader
     }
-    if (UNLIKELY(g_mb2_info == NULL)) {
+    if (UNLIKELY(info == NULL)) {
         return JANUS_EINVAL; // Info pointer is NULL - invalid Multiboot2 information structure
     }
 
@@ -110,7 +111,7 @@ __cold error_t boot_init(boot_context_t * boot_context)
     display_info_t const none_display = {.mode = DISPLAY_MODE_NONE};
     boot_context->display = none_display;
 
-    multiboot_info_t * const mb2_info = (multiboot_info_t *) (phys_addr_t) g_mb2_info;
+    multiboot_info_t * const mb2_info = (multiboot_info_t *) (phys_addr_t) info;
     if (UNLIKELY(mb2_info->total_size < sizeof(multiboot_info_t))) {
         return JANUS_EINVAL; // Truncated info block — cannot contain even a well-formed end tag
     }

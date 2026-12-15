@@ -37,6 +37,8 @@ __cold __noreturn void kpanic_impl(char const * file, int line, char const * fmt
     vkprintf(fmt, ap);
     va_end(ap);
 
+    // Must stay the last line of every panic: the host test runners read the
+    // serial output up to it (kernel/tests/ktest/ktest_log.lua, smoke profiles.lua).
     kprintf("\n\nSystem halted.\n");
     asm_cpu_halt_forever();
 }

@@ -1,0 +1,121 @@
+name: Kernel KTest
+
+on:
+  push:
+    branches: ["main", "master"]
+    paths:
+      - "kernel/**"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/ktest.yaml"
+      - ".github/actions/**"
+  pull_request:
+    branches: ["main", "master"]
+    paths:
+      - "kernel/**"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - ".github/workflows/ktest.yaml"
+      - ".github/actions/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ktest:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [x86_64-gcc, x86_64-clang, aarch64-gcc, aarch64-clang]
+    env:
+      # Build directory of the negative-control build (see below).
+      CONTROL_DIR: build-${{ matrix.preset }}-control
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-env
+        with:
+          arch: ${{ startsWith(matrix.preset, 'aarch64') && 'aarch64' || 'x86_64' }}
+          compiler: ${{ endsWith(matrix.preset, 'clang') && 'clang' || 'gcc' }}
+          kernel: true
+          qemu: true
+
+      - name: Configure ktest
+        run: cmake --preset ${{ matrix.preset }} -D JANUS_ENABLE_KTEST=ON
+
+      - name: Build kernel and ISO
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      # Negative control: a second build that adds ktest_control.deliberate_failure.
+      # Its run passes only if that case is reported as failed, every other case
+      # still passes, and QEMU exits with the failure status, which proves the
+      # whole failure path from the kernel to CTest.
+      - name: Configure and build negative control
+        id: control_build
+        run: |
+          cmake --preset ${{ matrix.preset }} -B "$CONTROL_DIR" \
+            -D JANUS_ENABLE_KTEST=ON -D JANUS_KTEST_NEGATIVE_CONTROL=ON
+          cmake --build "$CONTROL_DIR"
+
+      # Locally, missing QEMU or firmware skips the tests (exit code 77), and a
+      # missing Lua, xorriso or grub-mkrescue registers none, both of which CTest
+      # counts as success. In CI either would pass without testing anything, so
+      # --no-tests=error and the check for skipped tests turn them into failures.
+      - name: Run ktest
+        run: |
+          ctest --preset ${{ matrix.preset }} -R ktest --output-on-failure \
+            --no-tests=error --output-junit ktest-junit.xml
+          if grep -q '<skipped' "build-${{ matrix.preset }}/ktest-junit.xml"; then
+            echo "::error::ktest skipped tests (QEMU or firmware missing?); CI must run every test"
+            exit 1
+          fi
+
+      # Runs even when the normal run failed, so a red job still shows both results.
+      - name: Run negative control
+        if: ${{ !cancelled() && steps.control_build.outcome == 'success' }}
+        run: |
+          ctest --test-dir "$CONTROL_DIR" -R ktest --output-on-failure \
+            --no-tests=error --output-junit ktest-junit.xml
+          if grep -q '<skipped' "$CONTROL_DIR/ktest-junit.xml"; then
+            echo "::error::negative control skipped tests (QEMU or firmware missing?); CI must run every test"
+            exit 1
+          fi
+
+      # One row per test case in the job summary, plus annotations for failures.
+      # annotate_only needs no checks: write permission, so it also works for forks.
+      - name: Report ktest results
+        if: ${{ !cancelled() }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: build-${{ matrix.preset }}/ktest-junit.xml
+          check_name: ktest (${{ matrix.preset }})
+          annotate_only: true
+          detailed_summary: true
+          include_passed: true
+
+      - name: Report negative control results
+        if: ${{ !cancelled() && steps.control_build.outcome == 'success' }}
+        uses: mikepenz/action-junit-report@v6
+        with:
+          report_paths: ${{ env.CONTROL_DIR }}/ktest-junit.xml
+          check_name: ktest negative control (${{ matrix.preset }})
+          annotate_only: true
+          detailed_summary: true
+          include_passed: true
+
+      - name: Upload serial logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ktest-serial-${{ matrix.preset }}
+          path: |
+            build-${{ matrix.preset }}/ktest-*.log
+            ${{ env.CONTROL_DIR }}/ktest-*.log
+          if-no-files-found: ignore

@@ -31,11 +31,13 @@
 #include <kio/die.h>
 #include <kio/output.h>
 #include <kmain/fault_test.h>
-#include <kmain/kmalloc_test.h>
 #include <kmain/output_sink.h>
 #include <kmalloc/slab_allocator.h>
 #include <mm/pmm.h>
 
+#ifdef JANUS_ENABLE_KTEST
+#include <ktest/ktest.h>
+#endif
 // Greeting message printed after booting has been completed and the console has ben initialized
 #define JANUS_HELLO_MESSAGE                  \
     "     _   _    _   _ _   _ ____  \n"     \
@@ -85,9 +87,9 @@ __noreturn void kernel_main(void)
     }
     kprintf("Kernel heap allocator initialized\n");
 
-#ifdef JANUS_TEST_KMALLOC
-    kmain_kmalloc_test();
-#endif
-
+#ifdef JANUS_ENABLE_KTEST
+    ktest_run_all();
+#else
     asm_cpu_halt_forever();
+#endif
 }

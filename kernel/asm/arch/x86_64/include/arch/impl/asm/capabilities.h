@@ -31,6 +31,7 @@
 #define ASM_CAP_SEGMENT_DESCRIPTORS         1 // x86_64 uses segment descriptors (GDT/IDT/LDT)
 #define ASM_CAP_FAULT_ADDRESS_REGISTER      1 // x86_64 has a fault address register (CR2)
 #define ASM_CAP_EXCEPTION_STACK_REGISTER    0 // x86_64 does not have a dedicated exception stack pointer register
+#define ASM_CAP_SEMIHOSTING                 0 // x86_64 has no standard semihosting trap
 
 // x86_64 uses a unified page table base model (CR3)
 #define ASM_CAP_PAGE_TABLE_BASE_MODEL_SPLIT 0
