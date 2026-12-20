@@ -18,8 +18,8 @@
 /// @brief JANUS Kernel Entry Point
 ///
 /// Called from the assembly entry point after minimal hardware setup.
-/// Allocates the kernel descriptor on the stack, calls boot_init to
-/// populate it, then initializes subsystems and enters the main loop.
+/// Populates the boot context via boot_init, then initializes subsystems
+/// and enters the main loop.
 
 #include <asm/cpu.h>
 #include <boot/context.h>
@@ -30,6 +30,7 @@
 #include <janus/types.h>
 #include <kio/die.h>
 #include <kio/output.h>
+#include <kmain/boot_info.h>
 #include <kmain/fault_test.h>
 #include <kmain/output_sink.h>
 #include <kmalloc/slab_allocator.h>
@@ -38,13 +39,19 @@
 #ifdef JANUS_ENABLE_KTEST
 #include <ktest/ktest.h>
 #endif
-// Greeting message printed after booting has been completed and the console has ben initialized
+
+// Greeting message printed after booting has been completed and the console has been initialized
 #define JANUS_HELLO_MESSAGE                  \
     "     _   _    _   _ _   _ ____  \n"     \
     "    | | / \\  | \\ | | | | / ___|\n"    \
     " _  | |/ _ \\ |  \\| | | | \\___ \\ \n" \
     "| |_| / ___ \\| |\\  | |_| |___) |\n"   \
     " \\___/_/   \\_\\_| \\_|\\___/|____/ \n"
+
+/// Boot context populated by boot_init(). Static rather than on the boot stack:
+/// it holds the full memory map (several KiB), and kmain_boot_context() hands it
+/// out after kernel_main() has moved on to the ktest run.
+static boot_context_t g_boot_context;
 
 /// @brief Main kernel entry point (in C)
 ///
@@ -54,15 +61,15 @@
 /// - Interrupts are disabled
 /// - For Multiboot2: boot info has been stashed via multiboot2_stash_bootinfo
 ///
-/// Allocates kernel_descriptor_t on the stack, populates it via boot_init,
-/// then passes the boot boot_context slice to each subsystem initializer.
+/// Populates g_boot_context via boot_init, then passes the slices of it to
+/// each subsystem initializer.
 __noreturn void kernel_main(void)
 {
-    boot_context_t boot_context;
-    if (boot_init(&boot_context) != JANUS_OK) {
+    boot_context_t * const boot_context = &g_boot_context;
+    if (boot_init(boot_context) != JANUS_OK) {
         kpanic("boot_init failed — cannot continue");
     }
-    output_sink_init(&boot_context);
+    output_sink_init(boot_context);
     kprintf("%s\nVersion: %s\n\n", JANUS_HELLO_MESSAGE, JANUS_VERSION_STRING);
 
     if (interrupts_init() != JANUS_OK) {
@@ -72,7 +79,7 @@ __noreturn void kernel_main(void)
 #ifdef JANUS_TEST_FAULTS
     kmain_fault_test();
 #endif
-    error_t pmm_err = mm_pmm_init(&boot_context.memmap, boot_context.kernel_phys_base, boot_context.kernel_phys_end);
+    error_t pmm_err = mm_pmm_init(&boot_context->memmap, boot_context->kernel_phys_base, boot_context->kernel_phys_end);
     if (pmm_err != JANUS_OK) {
         kpanic("mm_pmm_init failed: %d", pmm_err);
     }
@@ -81,7 +88,7 @@ __noreturn void kernel_main(void)
     kprintf("Physical Memory Manager: %llu MiB free\n", pmm_stats.free_pages * 4096ULL / (1024ULL * 1024ULL));
 
     kmalloc_register_page_source(mm_pmm_alloc_page, mm_pmm_free_page);
-    error_t slab_allocator_err = kmalloc_init(boot_context.hhdm_offset);
+    error_t slab_allocator_err = kmalloc_init(boot_context->hhdm_offset);
     if (slab_allocator_err != JANUS_OK) {
         kpanic("kmalloc_init failed: %d", slab_allocator_err);
     }
@@ -92,4 +99,9 @@ __noreturn void kernel_main(void)
 #else
     asm_cpu_halt_forever();
 #endif
+}
+
+boot_context_t const * kmain_boot_context(void)
+{
+    return &g_boot_context;
 }

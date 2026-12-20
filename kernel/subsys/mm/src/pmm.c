@@ -23,6 +23,7 @@
 /// 1 = free, 0 = used.
 /// The bitmap is initialised with all frames used,
 /// then usable regions from the boot memory map are marked free.
+/// Bootloader-reclaimable regions stay used (see mm_pmm_init()).
 ///
 /// Design choices following Linux/FreeBSD conventions:
 /// - Static allocation (no dynamic allocation in core PMM)
@@ -71,7 +72,7 @@ typedef struct {
     u8 bitmap[PMM_BITMAP_BYTES]; ///< Allocation bitmap (1 = free, 0 = used)
     u64 total_pages;             ///< Total usable page frames
     u64 free_pages;              ///< Currently free page frames
-    u64 first_free_hint;         ///< Lowest frame that might be free (never retreats)
+    u64 first_free_hint;         ///< Lowest frame that might be free (lowered again by mm_pmm_free_page())
     bool initialized;            ///< Set true after successful mm_pmm_init()
 } pmm_state_t;
 
@@ -90,10 +91,13 @@ __cold error_t mm_pmm_init(boot_memmap_t const * memmap, phys_addr_t kernel_phys
     g_pmm.total_pages = 0;
     g_pmm.first_free_hint = PMM_MIN_ALLOC_FRAME;
 
-    // Mark all usable regions and all regions that the bootloader reclaimed as being free
+    // Only usable regions are free. Bootloader-reclaimable memory stays used: it
+    // holds the stack the kernel is running on, the active page tables and the
+    // bootloader's responses (Limine). It may be handed out only once the kernel
+    // has its own stack and page tables and has copied what it needs.
     for (u32 i = 0; i < memmap->count; i++) {
         mem_region_t const * region = &memmap->entries[i];
-        if (region->type == MEM_REGION_USABLE || region->type == MEM_REGION_BOOTLOADER_RECLAIMABLE) {
+        if (region->type == MEM_REGION_USABLE) {
             pmm_mark_range_free(region->base, region->length);
         }
     }

@@ -48,7 +48,7 @@ typedef enum {
     MEM_REGION_ACPI_RECLAIMABLE,       ///< ACPI tables — usable after ACPI init
     MEM_REGION_ACPI_NVS,               ///< ACPI NVS — must be preserved
     MEM_REGION_BAD,                    ///< Bad memory — hardware defect
-    MEM_REGION_BOOTLOADER_RECLAIMABLE, ///< Bootloader data — usable after boot init
+    MEM_REGION_BOOTLOADER_RECLAIMABLE, ///< Boot stack, page tables, responses — still in use
     MEM_REGION_KERNEL_AND_MODULES,     ///< Kernel image and loaded modules
     MEM_REGION_FRAMEBUFFER,            ///< Framebuffer memory
 } mem_region_type_t;

@@ -25,7 +25,7 @@
 /// The bitmap is statically allocated in .bss (128 KiB).
 ///
 /// Usage:
-///   mm_pmm_init(&boot_context);   // Once, during kernel init
+///   mm_pmm_init(&boot_context.memmap, kernel_phys_base, kernel_phys_end); // once
 ///   phys_addr_t page = mm_pmm_alloc_page();
 ///   mm_pmm_free_page(page);
 
@@ -43,7 +43,9 @@ typedef struct {
 /// @brief Initialize the physical memory manager
 ///
 /// Must be called once, after boot_init(), before any mm_pmm_alloc_page() calls.
-/// Parses the boot memory map and marks usable regions free.
+/// Parses the boot memory map and marks only MEM_REGION_USABLE regions free.
+/// Bootloader-reclaimable memory is not handed out: it still holds the boot
+/// stack, the active page tables and the bootloader's responses.
 /// The kernel image and the first 1 MiB are always reserved.
 ///
 /// @param memmap           Physical memory map from boot_init()
