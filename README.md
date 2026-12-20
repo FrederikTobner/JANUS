@@ -46,7 +46,7 @@ cmake --build --preset x86_64-clang --target iso
 For running the kernel in QEMU every supported boot protocol defines its own target:
 
 ```bash
-cmake --build --preset x86_64-clang --target run-<protocol>  # E.g cmake --build --preset x86_64-gcc --target run-limine
+cmake --build --preset x86_64-gcc --target run-<protocol>  # E.g cmake --build --preset x86_64-gcc --target run-limine
 ```
 
 The following boot protocols are supported by JANUS (per cpu architecture):
