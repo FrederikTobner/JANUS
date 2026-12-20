@@ -16,6 +16,24 @@
 
 /// @file output.h
 /// @brief Formatted output functions
+///
+/// The format strings follow C's printf for integers, characters, strings and
+/// pointers:
+///
+///   %[flags][width][.precision][length]conversion
+///
+/// - flags: `-` (left-align), `0` (zero-pad numbers), `+` / space (sign of
+///   signed conversions), `#` (0x/0X prefix for x/X, leading 0 for o)
+/// - width and precision: a number or `*` (taken from an int argument)
+/// - length: hh, h, l, ll, z, t, j
+/// - conversions: d i u o x X c s p %
+///
+/// `%p` always prints `0x` and 16 hex digits. Floating point is not supported
+/// (the kernel is built without FP registers), and `%n` never writes. A
+/// conversion fmt cannot print appears as `%!` plus its character (for example
+/// `%!n`, `%!f`, or `%!` alone when the string ends inside a conversion). Every
+/// supported conversion, and `%n`, consumes exactly the argument C would, so
+/// later arguments stay aligned.
 #ifndef JANUS_FMT_OUTPUT_H
 #define JANUS_FMT_OUTPUT_H
 
@@ -47,14 +65,14 @@ s32 vfmt_to(fmt_putc_fn putc, void * context, char const * format, va_list ap);
 /// @param buflen Buffer size
 /// @param format Format string
 /// @param ... Arguments
-/// @return Number of characters written (excluding NULL terminator)
-s32 snprintf(char * out_buffer, u64 buflen, char const * format, ...) __attribute__((format(printf, 3, 4)));
+/// @return Length of the full output (excluding the NUL terminator), even if it was truncated
+s32 fmt_snprintf(char * out_buffer, u64 buflen, char const * format, ...) __attribute__((format(printf, 3, 4)));
 
 /// @brief Printf-style formatted output to a buffer (no size limit).
 /// @param out_buffer Output buffer
 /// @param format Format string
 /// @param ... Arguments
 /// @return Number of characters written (excluding NUL terminator)
-s32 sprintf(char * out_buffer, char const * format, ...) __attribute__((format(printf, 2, 3)));
+s32 fmt_sprintf(char * out_buffer, char const * format, ...) __attribute__((format(printf, 2, 3)));
 
 #endif /* JANUS_FMT_OUTPUT_H */
