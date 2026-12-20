@@ -95,9 +95,7 @@ static void poison_context(void)
     g_context.memmap.count = 99;
 }
 
-/// Initializer of one memory map entry. The arrays using it are static const:
-/// a local array initialized at run time may be compiled into a memcpy call,
-/// which the kernel does not provide.
+/// Initializer of one memory map entry.
 #define MMAP_ENTRY(address, length, mb2_type) {.addr = (address), .len = (length), .type = (mb2_type), .reserved = 0}
 
 KTEST(multiboot2, wrong_magic_is_rejected)

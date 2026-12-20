@@ -48,6 +48,11 @@ typedef __u32 u32;
 typedef __s64 s64;
 typedef __u64 u64;
 
+// Object sizes, as the compiler defines them. Needed for the C library functions
+// the compiler may emit calls to (memset, memcpy, ...; see <mem/mem.h>), whose
+// declarations must match the compiler's built-in prototypes exactly.
+typedef __SIZE_TYPE__ size_t;
+
 #ifndef __cplusplus
 typedef _Bool bool;
 #endif

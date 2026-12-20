@@ -114,7 +114,7 @@ Test files outside any module, such as the framework's self-tests here, are regi
 
 Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>`, and only those images are expected to contain them. The Multiboot2 parser tests (`kernel/subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
 
-**No `memset` or `memcpy`:** the kernel provides neither (the `mem` library has `mem_set` and `mem_copy`), but the compiler may emit calls to them for an aggregate initializer such as `u64 values[16] = {0}`, for a local array initialized at run time, or for a loop that fills a buffer with a constant. Depending on the compiler and optimization level the link then fails, for example on aarch64-gcc or in a Release build. Make such arrays `static` (zeroed in `.bss`, or `static const` with a constant initializer) and fill buffers with values that differ per element.
+Local arrays, aggregate initializers such as `u64 values[16] = {0}` and struct copies are fine in tests: the compiler may turn them into calls to `memset` or `memcpy`, which the `mem` library provides to every kernel image (`kernel/lib/mem/README.md`). Keep large buffers `static` anyway, because the kernel stack is small.
 
 ## Where test files live
 

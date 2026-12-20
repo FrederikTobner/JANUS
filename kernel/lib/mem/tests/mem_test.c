@@ -17,8 +17,8 @@
 /// @file mem_test.c
 /// @brief ktest cases for the freestanding memory primitives.
 ///
-/// Buffers are static and filled with per-byte patterns: a constant fill loop
-/// may be compiled into a memset call, which the kernel does not provide.
+/// Buffers are filled with per-byte patterns, so a wrong length or offset in
+/// the function under test shows up as a mismatch.
 
 #include <janus/types.h>
 #include <ktest/ktest.h>
@@ -39,12 +39,20 @@ static void fill_pattern(u8 * buffer, u64 size)
     }
 }
 
+/// memcmp, called through a function: the check macros evaluate their operand
+/// behind a comma operator, and clang-tidy (bugprone-suspicious-string-compare)
+/// reports a memcmp result used there.
+static int compare(void const * a, void const * b, size_t n)
+{
+    return memcmp(a, b, n);
+}
+
 KTEST(mem, set_fills_exactly_n_bytes)
 {
     static u8 buffer[MEM_TEST_SIZE];
     fill_pattern(buffer, MEM_TEST_SIZE);
 
-    KTEST_EXPECT_EQ(mem_set(buffer + 4, 0xAB, 8), (void *) (buffer + 4));
+    KTEST_EXPECT_EQ(memset(buffer + 4, 0xAB, 8), (void *) (buffer + 4));
 
     for (u64 i = 0; i < MEM_TEST_SIZE; ++i) {
         u8 const expected = (i >= 4 && i < 12) ? (u8) 0xAB : pattern(i);
@@ -59,7 +67,9 @@ KTEST(mem, set_with_zero_length_writes_nothing)
     fill_pattern(buffer, MEM_TEST_SIZE);
     fill_pattern(original, MEM_TEST_SIZE);
 
-    mem_set(buffer, 0xAB, 0);
+    // A named length: Clang's -Wmemset-transposed-args rejects a literal 0.
+    size_t const length = 0;
+    memset(buffer, 0xAB, length);
     KTEST_EXPECT_MEM_EQ(buffer, original, MEM_TEST_SIZE);
 }
 
@@ -72,7 +82,7 @@ KTEST(mem, copy_copies_exactly_n_bytes)
         dest[i] = (u8) ~pattern(i);
     }
 
-    KTEST_EXPECT_EQ(mem_copy(dest, source, 16), (void *) dest);
+    KTEST_EXPECT_EQ(memcpy(dest, source, 16), (void *) dest);
 
     KTEST_EXPECT_MEM_EQ(dest, source, 16);
     for (u64 i = 16; i < MEM_TEST_SIZE; ++i) {
@@ -87,7 +97,7 @@ KTEST(mem, move_handles_overlap_towards_higher_addresses)
     static u8 buffer[MEM_TEST_SIZE];
     fill_pattern(buffer, MEM_TEST_SIZE);
 
-    KTEST_EXPECT_EQ(mem_move(buffer + 4, buffer, 16), (void *) (buffer + 4));
+    KTEST_EXPECT_EQ(memmove(buffer + 4, buffer, 16), (void *) (buffer + 4));
 
     for (u64 i = 0; i < 16; ++i) {
         KTEST_EXPECT_EQ(buffer[i + 4], pattern(i));
@@ -99,7 +109,7 @@ KTEST(mem, move_handles_overlap_towards_lower_addresses)
     static u8 buffer[MEM_TEST_SIZE];
     fill_pattern(buffer, MEM_TEST_SIZE);
 
-    KTEST_EXPECT_EQ(mem_move(buffer, buffer + 4, 16), (void *) buffer);
+    KTEST_EXPECT_EQ(memmove(buffer, buffer + 4, 16), (void *) buffer);
 
     for (u64 i = 0; i < 16; ++i) {
         KTEST_EXPECT_EQ(buffer[i], pattern(i + 4));
@@ -112,14 +122,14 @@ KTEST(mem, move_without_overlap_or_length_behaves_like_copy)
     static u8 dest[MEM_TEST_SIZE];
     fill_pattern(source, MEM_TEST_SIZE);
 
-    mem_move(dest, source, MEM_TEST_SIZE);
+    memmove(dest, source, MEM_TEST_SIZE);
     KTEST_EXPECT_MEM_EQ(dest, source, MEM_TEST_SIZE);
 
     dest[0] = (u8) ~source[0];
-    mem_move(dest, source, 0);
+    memmove(dest, source, 0);
     KTEST_EXPECT_EQ(dest[0], (u8) ~source[0]);
 
-    mem_move(source, source, MEM_TEST_SIZE); // same pointer: no change
+    memmove(source, source, MEM_TEST_SIZE); // same pointer: no change
     for (u64 i = 0; i < MEM_TEST_SIZE; ++i) {
         KTEST_EXPECT_EQ(source[i], pattern(i));
     }
@@ -130,11 +140,11 @@ KTEST(mem, compare_orders_by_the_first_differing_byte)
     static u8 const low[] = {1, 2, 3, 4};
     static u8 const high[] = {1, 2, 4, 0};
 
-    KTEST_EXPECT_EQ(mem_compare(low, low, sizeof(low)), 0);
-    KTEST_EXPECT_EQ(mem_compare(low, high, sizeof(low)), -1);
-    KTEST_EXPECT_EQ(mem_compare(high, low, sizeof(low)), 1);
-    KTEST_EXPECT_EQ(mem_compare(low, high, 2), 0); // the difference is past n
-    KTEST_EXPECT_EQ(mem_compare(low, high, 0), 0);
+    KTEST_EXPECT_EQ(compare(low, low, sizeof(low)), 0);
+    KTEST_EXPECT_EQ(compare(low, high, sizeof(low)), -1);
+    KTEST_EXPECT_EQ(compare(high, low, sizeof(low)), 1);
+    KTEST_EXPECT_EQ(compare(low, high, 2), 0); // the difference is past n
+    KTEST_EXPECT_EQ(compare(low, high, 0), 0);
 }
 
 KTEST(mem, compare_treats_bytes_as_unsigned)
@@ -142,6 +152,27 @@ KTEST(mem, compare_treats_bytes_as_unsigned)
     static u8 const above[] = {0x80};
     static u8 const below[] = {0x01};
 
-    KTEST_EXPECT_EQ(mem_compare(above, below, 1), 1);
-    KTEST_EXPECT_EQ(mem_compare(below, above, 1), -1);
+    KTEST_EXPECT_EQ(compare(above, below, 1), 1);
+    KTEST_EXPECT_EQ(compare(below, above, 1), -1);
+}
+
+/// Large enough that GCC and Clang copy it with a memcpy call instead of inline moves.
+typedef struct {
+    u64 words[32];
+} mem_test_block_t;
+
+// No explicit call here: the compiler itself emits memset for the zeroed local
+// array and memcpy for the struct copy (Clang even at -O0). The case proves that
+// these calls link in every kernel image and do the right thing.
+KTEST(mem, compiler_generated_calls_work)
+{
+    u64 zeros[32] = {0};
+    for (u64 i = 0; i < 32; ++i) {
+        KTEST_EXPECT_EQ(zeros[i], 0U);
+    }
+
+    static mem_test_block_t source;
+    fill_pattern((u8 *) &source, sizeof(source));
+    mem_test_block_t const copy = source;
+    KTEST_EXPECT_MEM_EQ(&copy, &source, sizeof(source));
 }

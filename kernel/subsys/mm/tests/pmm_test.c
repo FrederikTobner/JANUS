@@ -71,7 +71,7 @@ KTEST(mm, freed_page_is_handed_out_again)
 
 KTEST(mm, batch_of_pages_is_distinct)
 {
-    phys_addr_t pages[PMM_TEST_BATCH]; // every entry is set below; an = {0} would call memset
+    phys_addr_t pages[PMM_TEST_BATCH]; // every entry is set below
 
     mm_pmm_stats_t before;
     mm_pmm_get_stats(&before);

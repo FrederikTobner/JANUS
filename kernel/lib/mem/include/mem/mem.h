@@ -16,6 +16,14 @@
 
 /// @file mem.h
 /// @brief Interface for basic memory manipulation functions.
+///
+/// These are the four C library functions that GCC and Clang require even in a
+/// freestanding build: the compiler emits calls to them for aggregate
+/// initializers, struct copies and recognized loops, at any optimization level.
+/// They therefore carry the standard names and prototypes instead of the
+/// module prefix, and every kernel image links this library's objects directly
+/// (see janus_add_kernel() in kernel/_start/cmake/Executable.cmake), so such
+/// calls resolve from any module.
 
 #ifndef JANUS_MEM_H
 #define JANUS_MEM_H
@@ -24,30 +32,30 @@
 
 /// @brief Fill a memory region with a single byte value.
 /// @param dest Destination pointer
-/// @param value Byte value to store
+/// @param value Byte value to store (converted to unsigned char, as in C)
 /// @param n Number of bytes to write
 /// @return destination pointer (dest)
-void * mem_set(void * dest, u8 value, u64 n);
+void * memset(void * dest, int value, size_t n);
 
 /// @brief Copy bytes from src to dest. Source and destination must not overlap.
 /// @param dest Destination pointer
 /// @param src Source pointer
 /// @param n Number of bytes to copy
 /// @return destination pointer (dest)
-void * mem_copy(void * dest, void const * src, u64 n);
+void * memcpy(void * dest, void const * src, size_t n);
 
 /// @brief Copy bytes from src to dest. Handles overlapping regions.
 /// @param dest Destination pointer
 /// @param src Source pointer
 /// @param n Number of bytes to move
 /// @return destination pointer (dest)
-void * mem_move(void * dest, void const * src, u64 n);
+void * memmove(void * dest, void const * src, size_t n);
 
-/// @brief Compare two byte ranges lexicographically.
+/// @brief Compare two byte ranges lexicographically, as unsigned bytes.
 /// @param a First pointer
 /// @param b Second pointer
 /// @param n Number of bytes to compare
-/// @return Negative if a < b, zero if equal, positive if a > b
-s32 mem_compare(void const * a, void const * b, u64 n);
+/// @return -1 if a < b, 0 if equal, 1 if a > b
+int memcmp(void const * a, void const * b, size_t n);
 
 #endif // JANUS_MEM_H

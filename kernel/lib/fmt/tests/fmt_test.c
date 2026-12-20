@@ -35,7 +35,7 @@ static u64 string_length(char const * text)
     return length;
 }
 
-// By hand: the kernel has no memcmp/strcmp for the compiler to call.
+// By hand: the kernel has no strcmp.
 static bool strings_equal(char const * a, char const * b)
 {
     u64 i = 0;

@@ -84,7 +84,7 @@ __cold error_t mm_pmm_init(boot_memmap_t const * memmap, phys_addr_t kernel_phys
     }
 
     // Clear the allocation bitmap to avoid any problems upon re-initialization (for any future test cases)
-    mem_set(g_pmm.bitmap, 0, sizeof(g_pmm.bitmap));
+    memset(g_pmm.bitmap, 0, sizeof(g_pmm.bitmap));
 
     g_pmm.free_pages = 0;
     g_pmm.total_pages = 0;

@@ -19,26 +19,26 @@
 
 #include <mem/mem.h>
 
-void * mem_set(void * dest, u8 value, u64 n)
+void * memset(void * dest, int value, size_t n)
 {
     u8 * d = (u8 *) dest;
-    for (u64 i = 0; i < n; ++i) {
-        d[i] = value;
+    for (size_t i = 0; i < n; ++i) {
+        d[i] = (u8) value;
     }
     return dest;
 }
 
-void * mem_copy(void * dest, void const * src, u64 n)
+void * memcpy(void * dest, void const * src, size_t n)
 {
     u8 * d = (u8 *) dest;
     u8 const * s = (u8 const *) src;
-    for (u64 i = 0; i < n; ++i) {
+    for (size_t i = 0; i < n; ++i) {
         d[i] = s[i];
     }
     return dest;
 }
 
-void * mem_move(void * dest, void const * src, u64 n)
+void * memmove(void * dest, void const * src, size_t n)
 {
     u8 * d = (u8 *) dest;
     u8 const * s = (u8 const *) src;
@@ -48,11 +48,11 @@ void * mem_move(void * dest, void const * src, u64 n)
     }
 
     if (d < s || d >= (s + n)) {
-        for (u64 i = 0; i < n; ++i) {
+        for (size_t i = 0; i < n; ++i) {
             d[i] = s[i];
         }
     } else {
-        for (u64 i = n; i > 0; --i) {
+        for (size_t i = n; i > 0; --i) {
             d[i - 1] = s[i - 1];
         }
     }
@@ -60,12 +60,12 @@ void * mem_move(void * dest, void const * src, u64 n)
     return dest;
 }
 
-s32 mem_compare(void const * a, void const * b, u64 n)
+int memcmp(void const * a, void const * b, size_t n)
 {
     u8 const * aa = (u8 const *) a;
     u8 const * bb = (u8 const *) b;
 
-    for (u64 i = 0; i < n; ++i) {
+    for (size_t i = 0; i < n; ++i) {
         if (aa[i] != bb[i]) {
             return (aa[i] < bb[i]) ? -1 : 1;
         }

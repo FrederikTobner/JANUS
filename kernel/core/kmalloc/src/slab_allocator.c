@@ -289,7 +289,7 @@ void * krealloc(void * ptr, u64 new_size)
         return NULL;
     }
 
-    mem_copy(new_ptr, ptr, slab->object_size);
+    memcpy(new_ptr, ptr, slab->object_size);
     kfree(ptr);
     return new_ptr;
 }
@@ -301,7 +301,7 @@ void * kcalloc(u64 size)
     }
     void * ptr = kmalloc(size);
     if (ptr != NULL) {
-        mem_set(ptr, 0, size);
+        memset(ptr, 0, size);
     }
     return ptr;
 }

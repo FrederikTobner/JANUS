@@ -51,6 +51,12 @@ function(janus_add_kernel)
         endforeach()
     endif()
 
+    # memset, memcpy, memmove and memcmp (lib/mem): the compiler may emit calls to
+    # them from any module, including ones that do not depend on mem. Linked as
+    # objects, not through libmem.a, because a static archive only resolves
+    # references from archives listed before it on the link line.
+    list(APPEND _object_sources $<TARGET_OBJECTS:mem>)
+
     # Create kernel executable from object libraries
     add_executable(${ARG_TARGET} ${_object_sources})
 
