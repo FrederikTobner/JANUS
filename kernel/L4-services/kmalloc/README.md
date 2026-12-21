@@ -1,6 +1,6 @@
 # kmalloc
 
-Core-layer kernel heap allocator service.
+Kernel heap allocator, a module of the services layer (L4).
 
 ## Responsibilities
 
@@ -10,7 +10,7 @@ Core-layer kernel heap allocator service.
 
 ## Dependency Rules
 
-- May depend on `lib/` modules (`mem`).
+- May depend on support (`mem`) and runtime (`kio`) modules.
 - Must not depend directly on subsystem modules.
 - Physical page allocation is injected by `kmain` via registration API.
 

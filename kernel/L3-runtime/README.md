@@ -1,16 +1,16 @@
-# Core
+# L3-runtime — Runtime Layer
 
-The core layer contains shared kernel services that are used by multiple subsystems.
+The runtime layer holds what all running code in the layers above relies on: kernel output and panic.
+It stays deliberately small, because every layer above depends on it.
 
 ## Dependency Rules
 
-- Core may depend on `lib/` modules.
-- Core must not depend on `subsys/` modules.
-- Subsystems may depend on core modules.
+- Runtime modules may depend on the support layer (`L2-support`), the asm layer and the global headers.
+- Runtime modules must not depend on each other, nor on services, subsystems or `kmain`.
+- Services, subsystems and `kmain` may depend on runtime modules.
 
-These rules are enforced by the CMake registry validation.
+These rules are enforced by the CMake registry validation (see [docs/02-architecture.md](../../docs/02-architecture.md)).
 
-## Current Modules
+## Modules
 
-- [kio](./kio/README.md) provides formatted output and panic service (`kprintf`, `vkprintf`, `kpanic`)
-- [kmalloc](../L4-services/kmalloc/README.md) provides kernel heap allocation (`kmalloc`, `kcalloc`, `krealloc`, `kfree`)
+- [kio](./kio/README.md) provides formatted kernel output and panic (`kprintf`, `vkprintf`, `kpanic`).

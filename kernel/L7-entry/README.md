@@ -1,4 +1,4 @@
-# _start — Kernel Entry Points
+# L7-entry — Kernel Entry Points
 
 This module produces the final `kernel-<protocol>.elf` by linking all kernel subsystems and libraries.
 It defines the assembly entry point and linker script for each architecture and boot protocol.

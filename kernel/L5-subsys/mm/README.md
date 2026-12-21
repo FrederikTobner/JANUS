@@ -27,5 +27,5 @@ in `kernel/L6-kmain/tests/`, because only kmain sees both. Run them with
 `-D JANUS_ENABLE_KTEST=ON` (see
 [kernel/tests/ktest/README.md](../../tests/ktest/README.md)).
 
-The heap allocator lives in the core-layer `kmalloc` module and has its own
+The heap allocator lives in the services-layer `kmalloc` module and has its own
 tests; see [kernel/L4-services/kmalloc/README.md](../../L4-services/kmalloc/README.md).
