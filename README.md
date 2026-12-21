@@ -4,7 +4,8 @@
 [![Kernel](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/kernel.yaml?branch=main&label=Kernel&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/kernel.yaml)
 [![Tools](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/tools.yaml?branch=main&label=Tools&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/tools.yaml)
 [![Doxygen](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/doxygen.yaml?branch=main&label=Doxygen&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/doxygen.yaml)
-[![Smoke](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/smoke.yaml?branch=main&labelSmoke&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/smoke.yaml)
+[![Smoke](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/smoke.yaml?branch=main&label=Smoke&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/smoke.yaml)
+[![KTest](https://img.shields.io/github/actions/workflow/status/FrederikTobner/JANUS/ktest.yaml?branch=main&label=KTest&logo=github)](https://github.com/FrederikTobner/JANUS/actions/workflows/ktest.yaml)
 [![Coverage](https://codecov.io/gh/FrederikTobner/JANUS/graph/badge.svg)](https://codecov.io/gh/FrederikTobner/JANUS)
 [![C Standard](https://img.shields.io/badge/C-C17%20freestanding-blue?logo=c)](https://en.cppreference.com/w/c/17)
 
@@ -17,6 +18,8 @@
 * Output using the serial port
 * Paging
 * Physical memory manager
+* Kernel heap (slab allocator)
+* In-kernel test framework (ktest), with QEMU-based boot tests
 
 ## Quick Start
 
@@ -37,7 +40,7 @@ Currently the following presets are defined:
 | aarch64      | clang    | aarch64-clang |
 | aarch64      | gcc      | aarch64-gcc   |
 
-For creating all bootable ISO's for the current architecture with the supported boot protocols, the following command can be used:
+For creating all bootable ISOs for the current architecture with the supported boot protocols, the following command can be used:
 
 ```bash
 cmake --build --preset x86_64-clang --target iso
@@ -46,7 +49,7 @@ cmake --build --preset x86_64-clang --target iso
 For running the kernel in QEMU every supported boot protocol defines its own target:
 
 ```bash
-cmake --build --preset x86_64-gcc --target run-<protocol>  # E.g cmake --build --preset x86_64-gcc --target run-limine
+cmake --build --preset x86_64-gcc --target run-<protocol>  # e.g. cmake --build --preset x86_64-gcc --target run-limine
 ```
 
 The following boot protocols are supported by JANUS (per cpu architecture):
@@ -56,7 +59,7 @@ The following boot protocols are supported by JANUS (per cpu architecture):
 | x86_64       | limine, multiboot2       |
 | aarch64      | limine                   |
 
-A more detailed setup guide can be found in the [documentation](./docs/01-getting-started.md)
+A more detailed setup guide can be found in the [documentation](./docs/01-getting-started.md).
 
 ## License
 
