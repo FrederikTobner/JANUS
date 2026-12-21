@@ -14,10 +14,10 @@
  * License for more details.                                                 *
  ****************************************************************************/
 
+#include <janus/page.h>
 #include <ktest/ktest.h>
 #include <mm/pmm.h>
 
-#define PMM_TEST_PAGE_SIZE  0x1000ULL
 #define PMM_TEST_LOW_MEMORY 0x100000ULL    // the first 1 MiB is never handed out
 #define PMM_TEST_TRACKED    0x100000000ULL // the bitmap covers 4 GiB
 #define PMM_TEST_BATCH      16
@@ -26,7 +26,7 @@ KTEST(mm, page_alloc_is_page_aligned)
 {
     phys_addr_t const page = mm_pmm_alloc_page();
     KTEST_ASSERT_NE(page, 0);
-    KTEST_EXPECT_EQ(page & (PMM_TEST_PAGE_SIZE - 1), 0);
+    KTEST_EXPECT_EQ(page & (PAGE_SIZE - 1), 0);
     KTEST_EXPECT_TRUE(page >= PMM_TEST_LOW_MEMORY);
     KTEST_EXPECT_TRUE(page < PMM_TEST_TRACKED);
     mm_pmm_free_page(page);
@@ -79,7 +79,7 @@ KTEST(mm, batch_of_pages_is_distinct)
     for (int i = 0; i < PMM_TEST_BATCH; ++i) {
         pages[i] = mm_pmm_alloc_page();
         KTEST_EXPECT_NE(pages[i], 0);
-        KTEST_EXPECT_EQ(pages[i] & (PMM_TEST_PAGE_SIZE - 1), 0);
+        KTEST_EXPECT_EQ(pages[i] & (PAGE_SIZE - 1), 0);
     }
     for (int i = 0; i < PMM_TEST_BATCH; ++i) {
         for (int j = i + 1; j < PMM_TEST_BATCH; ++j) {

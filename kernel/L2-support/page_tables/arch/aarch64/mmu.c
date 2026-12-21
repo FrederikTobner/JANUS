@@ -19,6 +19,7 @@
 #include <asm/tlb.h>
 #include <janus/attributes.h>
 #include <janus/errno.h>
+#include <janus/page.h>
 #include <janus/types.h>
 #include <page_tables/mmu.h>
 
@@ -31,7 +32,6 @@
 #define PAGE_TABLE_ENTRY_PXN           (1UL << 53)
 #define PAGE_TABLE_ENTRY_ATTR_IDX(idx) ((u64) (idx) << 2)
 #define PAGE_TABLE_ENTRY_ADDR_MASK     0x0000FFFFFFFFF000UL
-#define PAGE_SIZE                      4096UL
 #define ENTRIES_PER_TABLE              512
 #define L0_SHIFT                       39
 #define L1_SHIFT                       30
@@ -43,6 +43,8 @@
 #define L3_INDEX(va)                   (((va) >> L3_SHIFT) & 0x1FF)
 #define MMIO_VIRT_BASE                 0xFFFFFF0000000000UL
 #define MMIO_VIRT_END                  0xFFFFFF8000000000UL
+
+STATIC_ASSERT(ENTRIES_PER_TABLE * sizeof(u64) == PAGE_SIZE, "a page table must fill exactly one page");
 
 #ifndef JANUS_PAGE_TABLE_POOL_SIZE
 #define JANUS_PAGE_TABLE_POOL_SIZE 16
@@ -82,7 +84,7 @@ error_t mmu_map_mmio(phys_addr_t phys_addr, u64 size, virt_addr_t * out_virt)
     if (UNLIKELY(!g_mmu.initialized)) {
         return JANUS_EFAULT;
     }
-    u64 aligned_size = (size + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+    u64 aligned_size = PAGE_ALIGN_UP(size);
     if (UNLIKELY(g_mmu.mmio_virt_next + aligned_size > MMIO_VIRT_END)) {
         return JANUS_ENOSPC;
     }
@@ -90,7 +92,7 @@ error_t mmu_map_mmio(phys_addr_t phys_addr, u64 size, virt_addr_t * out_virt)
 
     u64 ttbr1 = asm_read_ttbr1_el1();
     phys_addr_t l0_phys = ttbr1 & PAGE_TABLE_ENTRY_ADDR_MASK;
-    phys_addr_t page_start = phys_addr & ~(PAGE_SIZE - 1);
+    phys_addr_t page_start = PAGE_ALIGN_DOWN(phys_addr);
     phys_addr_t page_end = page_start + aligned_size;
     virt_addr_t va = virt_addr;
     for (phys_addr_t pa = page_start; pa < page_end; pa += PAGE_SIZE, va += PAGE_SIZE) {

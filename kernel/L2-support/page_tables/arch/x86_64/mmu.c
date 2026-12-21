@@ -37,6 +37,7 @@
 #include <asm/tlb.h>
 #include <janus/attributes.h>
 #include <janus/errno.h>
+#include <janus/page.h>
 #include <janus/types.h>
 #include <page_tables/mmu.h>
 
@@ -47,24 +48,25 @@
 #define PTE_NX            (1UL << 63)
 #define PTE_ADDR_MASK     0x000FFFFFFFFFF000UL
 
-#define PAGE_SIZE         4096UL
 #define ENTRIES_PER_TABLE 512UL
 
-#define PML4_SHIFT        39
-#define PDPT_SHIFT        30
-#define PD_SHIFT          21
-#define PT_SHIFT          12
+STATIC_ASSERT(ENTRIES_PER_TABLE * sizeof(u64) == PAGE_SIZE, "a page table must fill exactly one page");
 
-#define PML4_INDEX(va)    (((va) >> PML4_SHIFT) & 0x1FF)
-#define PDPT_INDEX(va)    (((va) >> PDPT_SHIFT) & 0x1FF)
-#define PD_INDEX(va)      (((va) >> PD_SHIFT) & 0x1FF)
-#define PT_INDEX(va)      (((va) >> PT_SHIFT) & 0x1FF)
+#define PML4_SHIFT     39
+#define PDPT_SHIFT     30
+#define PD_SHIFT       21
+#define PT_SHIFT       12
+
+#define PML4_INDEX(va) (((va) >> PML4_SHIFT) & 0x1FF)
+#define PDPT_INDEX(va) (((va) >> PDPT_SHIFT) & 0x1FF)
+#define PD_INDEX(va)   (((va) >> PD_SHIFT) & 0x1FF)
+#define PT_INDEX(va)   (((va) >> PT_SHIFT) & 0x1FF)
 
 // 128 GiB window in the kernel-private half of the address space.
 // Must not overlap with the HHDM or the kernel image.
 // Limine places the HHDM at 0xFFFF800000000000
-#define MMIO_VIRT_BASE    0xFFFF900000000000UL
-#define MMIO_VIRT_END     0xFFFF980000000000UL
+#define MMIO_VIRT_BASE 0xFFFF900000000000UL
+#define MMIO_VIRT_END  0xFFFF980000000000UL
 
 #ifndef JANUS_PAGE_TABLE_POOL_SIZE
 #define JANUS_PAGE_TABLE_POOL_SIZE 16
@@ -114,7 +116,7 @@ error_t mmu_map_mmio(phys_addr_t phys_addr, u64 size, virt_addr_t * out_virt)
     if (UNLIKELY(!g_mmu.initialized)) {
         return JANUS_EFAULT;
     }
-    u64 aligned_size = (size + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+    u64 aligned_size = PAGE_ALIGN_UP(size);
     if (UNLIKELY(g_mmu.mmio_virt_next + aligned_size > MMIO_VIRT_END)) {
         return JANUS_ENOSPC;
     }
@@ -123,7 +125,7 @@ error_t mmu_map_mmio(phys_addr_t phys_addr, u64 size, virt_addr_t * out_virt)
     // CR3 holds the physical address of the PML4; mask off flag bits in [11:0].
     phys_addr_t pml4_phys = asm_read_cr3() & PTE_ADDR_MASK;
 
-    phys_addr_t page_start = phys_addr & ~(PAGE_SIZE - 1);
+    phys_addr_t page_start = PAGE_ALIGN_DOWN(phys_addr);
     phys_addr_t page_end = page_start + aligned_size;
     virt_addr_t va = virt_addr;
 

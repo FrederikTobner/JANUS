@@ -19,13 +19,11 @@
 
 #include <janus/attributes.h>
 #include <janus/errno.h>
+#include <janus/page.h>
 
 #include <kio/die.h>
 #include <kmalloc/slab_allocator.h>
 #include <mem/mem.h>
-
-/// @brief Size of a single slab page in bytes
-#define KMALLOC_PAGE_SIZE   4096ULL
 
 /// @brief Minimum alignment guaranteed by kmalloc/kcalloc/krealloc
 #define KMALLOC_MIN_ALIGN   16ULL
@@ -37,7 +35,7 @@
 #define KMALLOC_SLAB_HDR    48ULL
 
 /// @brief Usable bytes in a slab page after accounting for the slab header
-#define KMALLOC_PAGE_USABLE (KMALLOC_PAGE_SIZE - KMALLOC_SLAB_HDR) // 4096 - 48 = 4048 bytes usable for objects
+#define KMALLOC_PAGE_USABLE (PAGE_SIZE - KMALLOC_SLAB_HDR) // 4096 - 48 = 4048 bytes usable for objects
 
 typedef struct kmalloc_slab kmalloc_slab_t;
 struct kmalloc_slab {
@@ -191,7 +189,7 @@ void kfree(void * ptr)
         return;
     }
 
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) ((u64) ptr & ~(KMALLOC_PAGE_SIZE - 1));
+    kmalloc_slab_t * slab = (kmalloc_slab_t *) PAGE_ALIGN_DOWN((u64) ptr);
     if (slab->magic != KMALLOC_SLAB_MAGIC) {
         kpanic("kfree: invalid pointer or corrupted slab");
     }
@@ -229,7 +227,7 @@ void * krealloc(void * ptr, u64 new_size)
         return NULL;
     }
 
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) ((u64) ptr & ~(KMALLOC_PAGE_SIZE - 1));
+    kmalloc_slab_t * slab = (kmalloc_slab_t *) PAGE_ALIGN_DOWN((u64) ptr);
     if (slab->magic != KMALLOC_SLAB_MAGIC) {
         kpanic("krealloc: invalid pointer or corrupted slab");
     }

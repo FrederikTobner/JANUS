@@ -27,6 +27,7 @@
 #include <janus/attributes.h>
 #include <janus/config.h>
 #include <janus/errno.h>
+#include <janus/page.h>
 #include <janus/types.h>
 #include <kio/die.h>
 #include <kio/output.h>
@@ -85,7 +86,8 @@ __noreturn void kernel_main(void)
     }
     mm_pmm_stats_t pmm_stats;
     mm_pmm_get_stats(&pmm_stats);
-    kprintf("Physical Memory Manager: %llu MiB free\n", pmm_stats.free_pages * 4096ULL / (1024ULL * 1024ULL));
+    kprintf("Physical Memory Manager: %llu MiB free\n",
+            (unsigned long long) (pmm_stats.free_pages * PAGE_SIZE / (1024ULL * 1024ULL)));
 
     kmalloc_register_page_source(mm_pmm_alloc_page, mm_pmm_free_page);
     error_t slab_allocator_err = kmalloc_init(boot_context->hhdm_offset);

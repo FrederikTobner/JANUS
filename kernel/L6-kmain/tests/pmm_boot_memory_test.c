@@ -21,12 +21,11 @@
 /// boot protocol reported (kmain_boot_context()) and the PMM it was handed to.
 
 #include <boot/context.h>
+#include <janus/page.h>
 #include <janus/types.h>
 #include <kmain/boot_info.h>
 #include <ktest/ktest.h>
 #include <mm/pmm.h>
-
-#define PMM_BOOT_TEST_PAGE_SIZE    0x1000ULL
 
 /// Rejected pages are kept here, untouched, so they can be returned at the end.
 /// When it is full the case stops allocating: the failure is clear by then.
@@ -95,7 +94,7 @@ KTEST(pmm_boot, every_page_handed_out_is_free_memory)
 
 static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page)
 {
-    phys_addr_t const end = page + PMM_BOOT_TEST_PAGE_SIZE;
+    phys_addr_t const end = page + PAGE_SIZE;
     if (page < boot->kernel_phys_end && end > boot->kernel_phys_base) {
         return false;
     }

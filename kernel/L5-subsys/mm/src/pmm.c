@@ -35,11 +35,9 @@
 
 #include <janus/attributes.h>
 #include <janus/errno.h>
+#include <janus/page.h>
 #include <kio/die.h>
 #include <mem/mem.h>
-
-/// Page size in bytes (4 KiB)
-#define PAGE_SIZE           4096ULL
 
 /// Number of bits in a byte
 #define BITS_PER_BYTE       8ULL
@@ -167,7 +165,7 @@ void mm_pmm_free_page(phys_addr_t phys)
     if (UNLIKELY(!g_pmm.initialized)) {
         kpanic("mm_pmm_free_page: PMM not initialized");
     }
-    if (UNLIKELY(phys & (PAGE_SIZE - 1))) {
+    if (UNLIKELY(!PAGE_IS_ALIGNED(phys))) {
         kpanic("mm_pmm_free_page: unaligned address 0x%lx", phys);
     }
 
@@ -208,7 +206,7 @@ void mm_pmm_get_stats(mm_pmm_stats_t * stats)
 static void pmm_mark_range_free(phys_addr_t base, u64 length)
 {
     // Round base up to page boundary
-    phys_addr_t const aligned_base = (base + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1);
+    phys_addr_t const aligned_base = PAGE_ALIGN_UP(base);
     if (aligned_base >= base + length) {
         return; // region smaller than one aligned page
     }

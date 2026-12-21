@@ -11,7 +11,7 @@ See [docs/02-architecture.md](../docs/02-architecture.md) for the rules.
 
 ### L0-include/
 
-Global kernel headers: `janus/types.h`, `attributes.h`, `errno.h`, `config.h` (generated), and the user-space API types in `uapi/`.
+Global kernel headers: `janus/types.h`, `attributes.h`, `errno.h`, `page.h`, `config.h` (generated), and the user-space API types in `uapi/`.
 See [L0-include/README.md](L0-include/README.md) for more details.
 
 ### L1-asm/

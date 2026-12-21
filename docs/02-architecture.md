@@ -8,7 +8,7 @@ A violation causes a configure-time fatal error by CMake, before any compiler is
 
 | Level | Directory | Layer | Contains | May depend on |
 |-------|-----------|-------|----------|---------------|
-| L0 | `kernel/L0-include/` | Global headers | `janus/types.h`, `attributes.h`, `errno.h`, `config.h`; `uapi/` | nothing |
+| L0 | `kernel/L0-include/` | Global headers | `janus/types.h`, `attributes.h`, `errno.h`, `page.h`, `config.h`; `uapi/` | nothing |
 | L1 | `kernel/L1-asm/` | ASM | `janus_asm`: wrappers around privileged instructions | L0 |
 | L2 | `kernel/L2-support/` | Support | self-contained building blocks: `fmt`, `mem`, `gfx`, `page_tables` | L0, L1 |
 | L3 | `kernel/L3-runtime/` | Runtime | what all running code above relies on: `kio` (panic, kernel output) | L0–L2 |
@@ -65,7 +65,7 @@ All higher layers call into `janus_asm` rather than embedding instructions direc
 
 ```
 kernel/
-├── L0-include/             Global headers: janus/types.h, attributes.h, errno.h, config.h; uapi/
+├── L0-include/             Global headers: janus/types.h, attributes.h, errno.h, page.h, config.h; uapi/
 ├── L1-asm/                 Instruction wrappers (janus_asm)
 ├── L2-support/             Self-contained building blocks
 │   ├── fmt/                Formatted output to an arbitrary sink
