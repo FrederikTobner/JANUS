@@ -4,7 +4,8 @@
     Two checks, one per level:
       - janus_ktest_check_unbuilt() (configure time): every kernel .c file that
         defines KTEST cases must be registered (see KtestRegistration.cmake),
-        otherwise it compiles nowhere.
+        otherwise it compiles nowhere. It also runs janus_ktest_check_only_with():
+        a library registered with ONLY_WITH must go into at least one image.
       - janus_ktest_verify_kernel() (after each kernel link): every case defined in
         those files must be in the linked image's ktests section. See
         KtestVerifyElf.cmake.
@@ -120,11 +121,60 @@ function(janus_ktest_check_unbuilt)
             "only by an opt-in option, put it in a folder declared with janus_ktest_optional_dir().")
     endif()
 
+    janus_ktest_check_only_with()
+
     # Hand the registered sources to the build-time ELF check.
     list(REMOVE_DUPLICATES _registered)
     list(JOIN _registered "\n" _content)
     _janus_ktest_sources_file(_sources_file)
     file(CONFIGURE OUTPUT "${_sources_file}" CONTENT "${_content}\n" @ONLY)
+endfunction()
+
+# Fail the configure step if a test library registered with ONLY_WITH went into
+# no kernel image. Every image then excludes its sources, so the post-link check
+# would not miss its cases either: they would silently never run. Called by
+# janus_ktest_check_unbuilt(), after every image has been created.
+function(janus_ktest_check_only_with)
+    if(NOT JANUS_ENABLE_KTEST)
+        return()
+    endif()
+
+    get_property(_targets GLOBAL PROPERTY JANUS_KTEST_TARGETS)
+    get_property(_images GLOBAL PROPERTY JANUS_KTEST_IMAGES)
+
+    set(_orphans "")
+    foreach(_lib IN LISTS _targets)
+        get_target_property(_only_with ${_lib} JANUS_KTEST_ONLY_WITH)
+        get_target_property(_linked_into ${_lib} JANUS_KTEST_LINKED_INTO)
+        if(_only_with AND NOT _linked_into)
+            list(APPEND _orphans "${_lib} (ONLY_WITH ${_only_with})")
+        endif()
+    endforeach()
+    if(NOT _orphans)
+        return()
+    endif()
+
+    set(_image_listing "")
+    foreach(_image IN LISTS _images)
+        get_target_property(_deps ${_image} LINK_LIBRARIES)
+        list(REMOVE_ITEM _deps ktest_runtime)
+        list(JOIN _deps " " _deps_text)
+        list(APPEND _image_listing "${_image}: ${_deps_text}")
+    endforeach()
+    if(NOT _image_listing)
+        set(_image_listing "(none)")
+    endif()
+
+    list(JOIN _orphans "\n  " _orphan_text)
+    list(JOIN _image_listing "\n  " _image_text)
+    message(FATAL_ERROR
+        "These ktest libraries are linked into no kernel image, so their cases would never run:\n"
+        "  ${_orphan_text}\n"
+        "ONLY_WITH <target> takes an image only if its janus_add_kernel() DEPENDENCIES name "
+        "<target> directly; a target that is only linked through another one does not count. "
+        "Direct dependencies of the kernel images:\n"
+        "  ${_image_text}\n"
+        "Name one of these in ONLY_WITH, or add the target to the image's DEPENDENCIES.")
 endfunction()
 
 # Verify after linking that TARGET (a kernel ELF) contains every ktest case

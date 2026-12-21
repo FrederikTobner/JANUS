@@ -112,7 +112,7 @@ The operands of `EQ`, `NE`, `NULL` and `NOT_NULL` must be integers, enums, bools
 
 Test files outside any module, such as the framework's self-tests here, are registered with `janus_ktest_add_cases(<name> SOURCES ...)`.
 
-Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>`, and only those images are expected to contain them. The Multiboot2 parser tests (`kernel/subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
+Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>` directly (a library that only comes in through another one does not count), and only those images are expected to contain them. If no image matches, configuration stops and lists every image with its direct dependencies; otherwise every image would exclude the cases and they would silently never run. The Multiboot2 parser tests (`kernel/subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
 
 Local arrays, aggregate initializers such as `u64 values[16] = {0}` and struct copies are fine in tests: the compiler may turn them into calls to `memset` or `memcpy`, which the `mem` library provides to every kernel image (`kernel/lib/mem/README.md`). Keep large buffers `static` anyway, because the kernel stack is small.
 

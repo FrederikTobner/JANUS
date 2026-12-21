@@ -38,8 +38,9 @@ include_guard(GLOBAL)
 # above). It is for test files outside any module, such as the ktest self-tests,
 # and for code that only some kernel images contain: with ONLY_WITH, the cases
 # are linked only into images whose janus_add_kernel() DEPENDENCIES name
-# <target> (e.g. boot_multiboot2), and only those images are expected to
-# contain them. Other images would not link, because they lack the code under test.
+# <target> directly (e.g. boot_multiboot2), and only those images are expected
+# to contain them. Other images would not link, because they lack the code under
+# test. Configure fails if no image matches (janus_ktest_check_only_with()).
 function(janus_ktest_add_cases NAME)
     if(NOT JANUS_ENABLE_KTEST)
         return()
@@ -125,7 +126,10 @@ function(janus_ktest_link_kernel TARGET)
             continue()
         endif()
         target_sources(${TARGET} PRIVATE $<TARGET_OBJECTS:${_lib}>)
+        # Lets janus_ktest_check_only_with() find ONLY_WITH libraries no image took.
+        set_property(TARGET ${_lib} APPEND PROPERTY JANUS_KTEST_LINKED_INTO ${TARGET})
     endforeach()
+    set_property(GLOBAL APPEND PROPERTY JANUS_KTEST_IMAGES ${TARGET})
     target_link_libraries(${TARGET} PRIVATE ktest_runtime)
 
     # A library registered after this point would be missing from TARGET; the
