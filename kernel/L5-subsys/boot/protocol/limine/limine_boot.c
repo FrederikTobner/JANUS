@@ -38,23 +38,6 @@ extern char kernel_phys_start[];
 
 extern char kernel_size[];
 
-/// @brief Query address-translation parameters directly from Limine request structs.
-///
-/// The Limine bootloader populates the response pointers before kernel_main
-/// is entered, so this is safe to call before boot_init().
-__cold void boot_early_params(u64 * hhdm_offset, phys_addr_t * kernel_phys_base, virt_addr_t * kernel_virt_base)
-{
-    limine_hhdm_response_t const * hhdm = limine_hhdm_request.response;
-    *hhdm_offset = (hhdm != NULL) ? hhdm->offset : 0;
-    *kernel_phys_base = 0;
-    *kernel_virt_base = 0;
-    limine_executable_address_response_t const * exe = limine_executable_address_request.response;
-    if (exe != NULL) {
-        *kernel_phys_base = exe->physical_base;
-        *kernel_virt_base = exe->virtual_base;
-    }
-}
-
 /// @brief Initialize the boot context from Limine responses
 ///
 /// Reads the response pointers from each Limine request structure,
