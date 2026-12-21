@@ -32,7 +32,7 @@ endif()
 #
 # In both cases the standard two include directories are wired:
 #   ${CMAKE_CURRENT_SOURCE_DIR}/include   (PUBLIC / INTERFACE)
-#   ${CMAKE_SOURCE_DIR}/kernel/include    (PUBLIC / INTERFACE)
+#   ${CMAKE_SOURCE_DIR}/kernel/L0-include    (PUBLIC / INTERFACE)
 # ---------------------------------------------------------------------------
 function(_janus_add_module NAME TYPE)
     cmake_parse_arguments(ARG "" "" "SOURCES;DEPENDENCIES" ${ARGN})
@@ -49,7 +49,7 @@ function(_janus_add_module NAME TYPE)
         add_library("${NAME}" INTERFACE)
         target_include_directories("${NAME}" INTERFACE
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
-            "${CMAKE_SOURCE_DIR}/kernel/include"
+            "${CMAKE_SOURCE_DIR}/kernel/L0-include"
         )
         if(ARG_DEPENDENCIES)
             target_link_libraries("${NAME}" INTERFACE ${ARG_DEPENDENCIES})
@@ -60,7 +60,7 @@ function(_janus_add_module NAME TYPE)
     add_library("${NAME}" STATIC ${ARG_SOURCES})
     target_include_directories("${NAME}" PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${CMAKE_SOURCE_DIR}/kernel/include"
+        "${CMAKE_SOURCE_DIR}/kernel/L0-include"
     )
     if(ARG_DEPENDENCIES)
         target_link_libraries("${NAME}" PUBLIC ${ARG_DEPENDENCIES})

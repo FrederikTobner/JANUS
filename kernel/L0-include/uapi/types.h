@@ -17,7 +17,7 @@
 #ifndef UAPI_TYPES_H
 #define UAPI_TYPES_H
 
-/// @file kernel/include/uapi/types.h
+/// @file kernel/L0-include/uapi/types.h
 /// @brief User-space API types
 ///
 /// This header defines the fixed-width integer types used in the JANUS user-space API.

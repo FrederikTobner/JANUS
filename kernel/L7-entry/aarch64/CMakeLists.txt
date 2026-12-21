@@ -6,11 +6,11 @@
 # GAS (GNU Assembler) is used instead of NASM for aarch64 assembly.
 
 add_library(_start_limine_requests OBJECT
-    ${CMAKE_SOURCE_DIR}/kernel/_start/common/limine_requests.c
+    ${CMAKE_SOURCE_DIR}/kernel/L7-entry/common/limine_requests.c
 )
 target_include_directories(_start_limine_requests PRIVATE
-    ${CMAKE_SOURCE_DIR}/kernel/include
-    ${CMAKE_SOURCE_DIR}/kernel/subsys/boot/protocol/limine
+    ${CMAKE_SOURCE_DIR}/kernel/L0-include
+    ${CMAKE_SOURCE_DIR}/kernel/L5-subsys/boot/protocol/limine
 )
 target_compile_options(_start_limine_requests PRIVATE ${JANUS_COMPILE_OPTIONS_COMMON})
 

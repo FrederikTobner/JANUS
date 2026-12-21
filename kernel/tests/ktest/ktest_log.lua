@@ -2,7 +2,7 @@
 -- run_ktest.lua (writes the log) and check_ktest_case.lua (reads it).
 --
 -- Kernel side: kernel/tests/ktest/src/ktest.c prints the banner, case and
--- summary lines; kernel/core/kio/src/die.c prints the panic banner and ends
+-- summary lines; kernel/L3-runtime/kio/src/die.c prints the panic banner and ends
 -- every panic (CPU exceptions included) with HALT_MARKER.
 
 local M = {}

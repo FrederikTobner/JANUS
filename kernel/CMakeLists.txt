@@ -5,7 +5,7 @@ include(CompilerFlags)
 include(Contract)
 
 configure_file(
-    "${CMAKE_CURRENT_SOURCE_DIR}/include/janus/config.h.in"
+    "${CMAKE_CURRENT_SOURCE_DIR}/L0-include/janus/config.h.in"
     "${CMAKE_BINARY_DIR}/include/janus/config.h"
     @ONLY
 )
@@ -13,7 +13,7 @@ configure_file(
 # Used to indicate that the kernel is being built (as opposed to userland code)
 add_compile_definitions(JANUS_KERNEL=1)
 
-# Only kmain sees the JANUS_ENABLE_KTEST define (kernel/kmain/CMakeLists.txt), so
+# Only kmain sees the JANUS_ENABLE_KTEST define (kernel/L6-kmain/CMakeLists.txt), so
 # toggling the option rebuilds kmain and the tests, not the whole kernel.
 option(JANUS_ENABLE_KTEST "Compile and run the in-kernel ktest suite" OFF)
 
@@ -23,13 +23,14 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/tests/ktest/cmake")
 include(KtestRegistration)
 include(KtestCheck)
 
-add_subdirectory(asm)
-add_subdirectory(lib)
-add_subdirectory(core)
-add_subdirectory(subsys)
+add_subdirectory(L1-asm)
+add_subdirectory(L2-support)
+add_subdirectory(L3-runtime)
+add_subdirectory(L4-services)
+add_subdirectory(L5-subsys)
 add_subdirectory(tests)
-add_subdirectory(kmain)
-add_subdirectory(_start)
+add_subdirectory(L6-kmain)
+add_subdirectory(L7-entry)
 
 janus_validate_registry()
 janus_validate_contracts()

@@ -28,7 +28,7 @@ Host
 ## arch/
 
 Per-architecture facts that more than one space needs at configure time.
-Currently just `BootProtocols.cmake`, which sets `JANUS_BOOT_PROTOCOLS` (consumed by both `kernel/_start` and `cmake/image/`).
+Currently just `BootProtocols.cmake`, which sets `JANUS_BOOT_PROTOCOLS` (consumed by both `kernel/L7-entry` and `cmake/image/`).
 This is deliberately **not** where kernel ABI compiler flags live (e.g. `-mcmodel=kernel`, `-mno-red-zone`).
 Those are kernel-only and live in kernel/cmake/arch/<arch>/CompilerFlags.cmake` instead.
 

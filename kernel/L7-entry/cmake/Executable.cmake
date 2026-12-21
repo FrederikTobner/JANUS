@@ -68,7 +68,7 @@ function(janus_add_kernel)
     # Include directories
     target_include_directories(${ARG_TARGET}
         PRIVATE
-            ${CMAKE_SOURCE_DIR}/kernel/include
+            ${CMAKE_SOURCE_DIR}/kernel/L0-include
             ${CMAKE_BINARY_DIR}/include
     )
 

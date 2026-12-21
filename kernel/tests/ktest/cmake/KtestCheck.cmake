@@ -17,11 +17,11 @@
 
     Files the scan skips on purpose:
       - files below a path component naming another architecture
-        (e.g. subsys/drivers/arch/aarch64/tests/ when building x86_64)
+        (e.g. L5-subsys/drivers/arch/aarch64/tests/ when building x86_64)
       - files below a folder declared with janus_ktest_optional_dir(), for test
         files that only a separate option builds (e.g. the negative control) and
         for code this configuration does not build at all (e.g. the boot
-        protocols another architecture uses, declared by subsys/boot)
+        protocols another architecture uses, declared by L5-subsys/boot)
 
     The match is textual: a line starting with optional whitespace, then KTEST,
     optional whitespace and "(". A commented-out definition at the start of a line

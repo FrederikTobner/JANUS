@@ -22,10 +22,10 @@ The PMM's tests are ktest cases in `tests/pmm_test.c` (suite `mm`): page
 alignment and range, usage statistics across alloc and free, reuse of a freed
 page, and a batch of distinct pages. That the PMM hands out only free memory
 per the boot memory map is checked by `pmm_boot.every_page_handed_out_is_free_memory`
-in `kernel/kmain/tests/`, because only kmain sees both. Run them with
+in `kernel/L6-kmain/tests/`, because only kmain sees both. Run them with
 `ctest --preset <preset> -R 'ktest\.mm\.'` in a build configured with
 `-D JANUS_ENABLE_KTEST=ON` (see
 [kernel/tests/ktest/README.md](../../tests/ktest/README.md)).
 
 The heap allocator lives in the core-layer `kmalloc` module and has its own
-tests; see [kernel/core/kmalloc/README.md](../../core/kmalloc/README.md).
+tests; see [kernel/L4-services/kmalloc/README.md](../../L4-services/kmalloc/README.md).

@@ -24,7 +24,7 @@ set(JANUS_COMPILE_OPTIONS_COMMON
     -Wimplicit
     -Wcast-qual
     -Wpointer-arith
-    # __FILE__ relative to the repository root (kernel/core/kio/src/die.c), so panic
+    # __FILE__ relative to the repository root (kernel/L3-runtime/kio/src/die.c), so panic
     # and ktest messages are short and do not depend on where the tree is checked
     # out. Only macros change: debug info keeps absolute paths, so GDB still finds
     # the sources. C only, because NASM does not know the flag.

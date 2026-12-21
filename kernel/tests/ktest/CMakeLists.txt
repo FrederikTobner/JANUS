@@ -22,7 +22,7 @@ add_library(ktest_runtime STATIC
 target_include_directories(ktest_runtime
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${CMAKE_SOURCE_DIR}/kernel/include"
+        "${CMAKE_SOURCE_DIR}/kernel/L0-include"
 )
 target_link_libraries(ktest_runtime
     PUBLIC

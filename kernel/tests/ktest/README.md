@@ -67,7 +67,7 @@ Both exit with `0` on success, `1` on failure, `2` on usage errors and `77` when
 Put a `.c` file in the `tests/` folder of the module it tests. No CMake change is needed:
 
 ```c
-// kernel/subsys/mm/tests/pmm_test.c
+// kernel/L5-subsys/mm/tests/pmm_test.c
 #include <ktest/ktest.h>
 #include <mm/pmm.h>
 
@@ -101,7 +101,7 @@ Values print as signed or unsigned decimal plus hex in the operand's own width, 
 
 ```text
 [ RUN  ] mm.page_alloc_is_page_aligned
-    kernel/subsys/mm/tests/pmm_test.c:24: ASSERT_EQ(page & 0xFFF, 0)
+    kernel/L5-subsys/mm/tests/pmm_test.c:24: ASSERT_EQ(page & 0xFFF, 0)
       page & 0xFFF == 291 (0x123)
 [ FAIL ] mm.page_alloc_is_page_aligned (1 failed check)
 ```
@@ -112,9 +112,9 @@ The operands of `EQ`, `NE`, `NULL` and `NOT_NULL` must be integers, enums, bools
 
 Test files outside any module, such as the framework's self-tests here, are registered with `janus_ktest_add_cases(<name> SOURCES ...)`.
 
-Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>` directly (a library that only comes in through another one does not count), and only those images are expected to contain them. If no image matches, configuration stops and lists every image with its direct dependencies; otherwise every image would exclude the cases and they would silently never run. The Multiboot2 parser tests (`kernel/subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
+Code that only some kernel images contain, such as a boot protocol library, registers its tests with `janus_ktest_add_cases(<name> SOURCES ... LINK <lib> ONLY_WITH <lib>)`. Those cases are linked only into images whose `janus_add_kernel()` dependencies name `<lib>` directly (a library that only comes in through another one does not count), and only those images are expected to contain them. If no image matches, configuration stops and lists every image with its direct dependencies; otherwise every image would exclude the cases and they would silently never run. The Multiboot2 parser tests (`kernel/L5-subsys/boot/protocol/multiboot2/tests/`) work this way: they run in the Multiboot2 image only.
 
-Local arrays, aggregate initializers such as `u64 values[16] = {0}` and struct copies are fine in tests: the compiler may turn them into calls to `memset` or `memcpy`, which the `mem` library provides to every kernel image (`kernel/lib/mem/README.md`). Keep large buffers `static` anyway, because the kernel stack is small.
+Local arrays, aggregate initializers such as `u64 values[16] = {0}` and struct copies are fine in tests: the compiler may turn them into calls to `memset` or `memcpy`, which the `mem` library provides to every kernel image (`kernel/L2-support/mem/README.md`). Keep large buffers `static` anyway, because the kernel stack is small.
 
 ## Where test files live
 

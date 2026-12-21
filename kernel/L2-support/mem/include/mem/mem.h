@@ -22,7 +22,7 @@
 /// initializers, struct copies and recognized loops, at any optimization level.
 /// They therefore carry the standard names and prototypes instead of the
 /// module prefix, and every kernel image links this library's objects directly
-/// (see janus_add_kernel() in kernel/_start/cmake/Executable.cmake), so such
+/// (see janus_add_kernel() in kernel/L7-entry/cmake/Executable.cmake), so such
 /// calls resolve from any module.
 
 #ifndef JANUS_MEM_H

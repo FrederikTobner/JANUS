@@ -18,7 +18,7 @@ Includes the kernel ABI flags for the current architecture from `arch/<arch>/Com
 
 Kernel-only ABI flags per architecture (e.g. `-mcmodel=kernel`, `-mno-red-zone`, `-mno-sse*` on x86_64; `-mgeneral-regs-only` on aarch64).
 Deliberately separate from [`cmake/arch/<arch>/BootProtocols.cmake`](../../cmake/arch/x86_64/BootProtocols.cmake),
-which is a shared (not kernel-only) fact consumed by `kernel/_start` and `cmake/image/` alike.
+which is a shared (not kernel-only) fact consumed by `kernel/L7-entry` and `cmake/image/` alike.
 
 ## Target helpers
 

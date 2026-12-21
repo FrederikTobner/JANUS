@@ -8,14 +8,14 @@ A violation causes a configure-time fatal error by CMake, before any compiler is
 
 |Location                   | Name          Description                                                             |
 |---------------------------|---------------|-----------------------------------------------------------------------|
-| kernel/include/           | Global        | types.h, attributes.h, config.h                                       |
-| kernel/asm/               | ASM layer     | janus_asm INTERFACE; sole owner of raw assembly instruction wrappers  |
-| kernel/_start/            | Entry         | assembly entry point, linker script, creates kernel-\<protocol\>.elf  |
-| kernel/kmain/             | Composition   | the only module permitted to depend on subsystems                     |
-| kernel/lib/               | Libraries     | no inter-library dependencies                                         |
+| kernel/L0-include/           | Global        | types.h, attributes.h, config.h                                       |
+| kernel/L1-asm/               | ASM layer     | janus_asm INTERFACE; sole owner of raw assembly instruction wrappers  |
+| kernel/L7-entry/            | Entry         | assembly entry point, linker script, creates kernel-\<protocol\>.elf  |
+| kernel/L6-kmain/             | Composition   | the only module permitted to depend on subsystems                     |
+| kernel/L2-support/               | Libraries     | no inter-library dependencies                                         |
 | kernel/core/              | Core services | may use libraries, must not use subsystems                            |
-| kernel/subsys/            | Subsystems    | mutually isolated                                                     |
-| kernel/subsys/contracts/  | Contracts     | shared type definitions crossing subsystem boundaries                 |
+| kernel/L5-subsys/            | Subsystems    | mutually isolated                                                     |
+| kernel/L5-subsys/contracts/  | Contracts     | shared type definitions crossing subsystem boundaries                 |
 
 ### Key Invariants
 

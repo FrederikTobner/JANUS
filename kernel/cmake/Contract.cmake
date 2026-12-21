@@ -2,13 +2,13 @@
     Contract.cmake - JANUS Contract Layer
    
     A "contract" is a type definition that can be shared across subsystem boundaries. 
-    Unlike the global kernel/include layer or subsystem headers a contract has exactly N named consumers.
+    Unlike the global kernel/L0-include layer or subsystem headers a contract has exactly N named consumers.
    
-    Headers live in  kernel/subsys/contracts/<name>/include/contracts/<name>.h and are NOT in any default include search path.  
+    Headers live in  kernel/L5-subsys/contracts/<name>/include/contracts/<name>.h and are NOT in any default include search path.  
     Only listed consumers receive the include directory. 
     Any other target that tries to link the generated INTERFACE target is rejected at configure time by janus_validate_contracts().
    
-    Usage (in kernel/subsys/contracts/CMakeLists.txt):
+    Usage (in kernel/L5-subsys/contracts/CMakeLists.txt):
    
       janus_add_contract(memmap CONSUMERS boot mm)
    
@@ -41,7 +41,7 @@ function(janus_add_contract NAME)
     endif()
 
     set(CONTRACT_TARGET  "janus_contract_${NAME}")
-    set(CONTRACT_INCLUDE "${CMAKE_SOURCE_DIR}/kernel/subsys/contracts/${NAME}/include")
+    set(CONTRACT_INCLUDE "${CMAKE_SOURCE_DIR}/kernel/L5-subsys/contracts/${NAME}/include")
 
     if(NOT EXISTS "${CONTRACT_INCLUDE}")
         message(FATAL_ERROR
@@ -115,7 +115,7 @@ function(janus_validate_contracts)
                         "contract '${contract}' (janus_contract_${contract}) "
                         "but is not in the allowed consumers list: [${allowed}]. "
                         "Add '${name}' to the CONSUMERS list in "
-                        "kernel/subsys/contracts/CMakeLists.txt if this dependency is "
+                        "kernel/L5-subsys/contracts/CMakeLists.txt if this dependency is "
                         "intentional.")
                 endif()
             endif()
