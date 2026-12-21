@@ -5,6 +5,7 @@ janus_add_arch_subsys(drivers
         serial.c
         ../shared/framebuffer.c
         ../shared/fb_console.c
+        ../shared/terminus.c
         vga_console.c
         console.c
     DEPENDENCIES

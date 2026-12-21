@@ -5,6 +5,7 @@ janus_add_arch_subsys(drivers
         serial.c
         ../shared/framebuffer.c
         ../shared/fb_console.c
+        ../shared/terminus.c
         console.c
     DEPENDENCIES
         janus_asm
