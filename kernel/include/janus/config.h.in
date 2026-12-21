@@ -28,43 +28,54 @@
 #ifndef JANUS_KERNEL
 #error "This header is for JANUS kernel code only. Do not include it from user-space code."
 #endif
+
+// configure_file() substitutes a CMake variable name between two at-signs only
+// when there is no space inside. clang-format inserts a space before the closing
+// at-sign of an unquoted placeholder, so it must not format this block. The
+// self-check at the end of this file catches a placeholder that went wrong.
+// (configure_file() also substitutes inside comments, so none appear here.)
+// clang-format off
+
 /*
  * Project Information
  */
-#define JANUS_PROJECT_NAME                        "@PROJECT_NAME@"
-#define JANUS_VERSION_MAJOR                       @PROJECT_VERSION_MAJOR @
-#define JANUS_VERSION_MINOR                       @PROJECT_VERSION_MINOR @
-#define JANUS_VERSION_PATCH                       @PROJECT_VERSION_PATCH @
-#define JANUS_VERSION_STRING                      "@PROJECT_VERSION@"
+#define JANUS_PROJECT_NAME          "@PROJECT_NAME@"
+#define JANUS_VERSION_MAJOR         @PROJECT_VERSION_MAJOR@
+#define JANUS_VERSION_MINOR         @PROJECT_VERSION_MINOR@
+#define JANUS_VERSION_PATCH         @PROJECT_VERSION_PATCH@
+#define JANUS_VERSION_STRING        "@PROJECT_VERSION@"
 
 /*
  * Build Information
  */
-#define JANUS_BUILD_TYPE                          "@CMAKE_BUILD_TYPE@"
-#define JANUS_C_COMPILER                          "@CMAKE_C_COMPILER_ID@"
-#define JANUS_C_COMPILER_VERSION                  "@CMAKE_C_COMPILER_VERSION@"
+#define JANUS_BUILD_TYPE            "@CMAKE_BUILD_TYPE@"
+#define JANUS_C_COMPILER            "@CMAKE_C_COMPILER_ID@"
+#define JANUS_C_COMPILER_VERSION    "@CMAKE_C_COMPILER_VERSION@"
+
+/*
+ * Configure Timestamp: when CMake last configured this build directory, not
+ * when the kernel was compiled.
+ */
+#define JANUS_BUILD_DATE            "@JANUS_BUILD_DATE@"
+#define JANUS_BUILD_TIME            "@JANUS_BUILD_TIME@"
+
+// clang-format on
 
 /*
  * Version Macros
  */
 #define JANUS_VERSION_ENCODE(major, minor, patch) (((major) * 10000) + ((minor) * 100) + (patch))
 
-#define JANUS_VERSION_CODE JANUS_VERSION_ENCODE(JANUS_VERSION_MAJOR, JANUS_VERSION_MINOR, JANUS_VERSION_PATCH)
+#define JANUS_VERSION_CODE                        JANUS_VERSION_ENCODE(JANUS_VERSION_MAJOR, JANUS_VERSION_MINOR, JANUS_VERSION_PATCH)
 
 /*
  * Version String Builder
  */
-#define JANUS_STRINGIFY(x) #x
-#define JANUS_TOSTRING(x)  JANUS_STRINGIFY(x)
+#define JANUS_STRINGIFY(x)                        #x
+#define JANUS_TOSTRING(x)                         JANUS_STRINGIFY(x)
 
 #define JANUS_FULL_VERSION_STRING \
-    JANUS_PROJECT_NAME " " JANUS_VERSION_STRING " (" JANUS_BUILD_TYPE " build, " JANUS_COMPILER_NAME ")"
-
-/*
- * Build Timestamp
- */
-#define JANUS_BUILD_DATE       "@JANUS_BUILD_DATE@"
-#define JANUS_BUILD_TIME       "@JANUS_BUILD_TIME@"
+    JANUS_PROJECT_NAME " " JANUS_VERSION_STRING " (" JANUS_BUILD_TYPE " build, " JANUS_C_COMPILER ")"
 
 /*
  * Memory Configuration
@@ -80,5 +91,33 @@
 #else
 #define JANUS_DEBUG_BUILD 0
 #endif
+
+/*
+ * Self-check: most of these macros have no user yet, so a broken one would
+ * otherwise go unnoticed until its first use. Expanding them here makes every
+ * file that includes this header fail to compile instead.
+ *
+ * It also catches the two ways configure_file() fails silently:
+ *   - an unquoted placeholder it could not substitute stays in as text, which
+ *     is a syntax error in the version check;
+ *   - a placeholder naming an undefined CMake variable (e.g. a typo) becomes
+ *     empty: nothing in a number (again a syntax error), "" in a string, which
+ *     the sizeof checks reject (sizeof("") is 1).
+ * On an error here, check the placeholders at the top of config.h.in.
+ */
+_Static_assert(JANUS_VERSION_CODE ==
+                   JANUS_VERSION_ENCODE(JANUS_VERSION_MAJOR, JANUS_VERSION_MINOR, JANUS_VERSION_PATCH),
+               "config.h.in: the version numbers must be substituted");
+_Static_assert(sizeof(JANUS_PROJECT_NAME) > 1, "config.h.in: JANUS_PROJECT_NAME is empty");
+_Static_assert(sizeof(JANUS_VERSION_STRING) > 1, "config.h.in: JANUS_VERSION_STRING is empty");
+_Static_assert(sizeof(JANUS_BUILD_TYPE) > 1, "config.h.in: JANUS_BUILD_TYPE is empty");
+_Static_assert(sizeof(JANUS_C_COMPILER) > 1, "config.h.in: JANUS_C_COMPILER is empty");
+_Static_assert(sizeof(JANUS_C_COMPILER_VERSION) > 1, "config.h.in: JANUS_C_COMPILER_VERSION is empty");
+_Static_assert(sizeof(JANUS_BUILD_DATE) > 1, "config.h.in: JANUS_BUILD_DATE is empty");
+_Static_assert(sizeof(JANUS_BUILD_TIME) > 1, "config.h.in: JANUS_BUILD_TIME is empty");
+_Static_assert(sizeof(JANUS_FULL_VERSION_STRING) > 1, "config.h.in: JANUS_FULL_VERSION_STRING must expand");
+_Static_assert(sizeof(JANUS_TOSTRING(JANUS_VERSION_CODE)) > 1, "config.h.in: JANUS_TOSTRING must stringify");
+_Static_assert((JANUS_PAGE_SIZE & (JANUS_PAGE_SIZE - 1)) == 0, "JANUS_PAGE_SIZE must be a power of two");
+_Static_assert(JANUS_DEBUG_BUILD == 0 || JANUS_DEBUG_BUILD == 1, "JANUS_DEBUG_BUILD must be 0 or 1");
 
 #endif /* JANUS_CONFIG_H */
