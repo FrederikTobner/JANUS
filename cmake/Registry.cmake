@@ -31,48 +31,80 @@ function(janus_registry_register REGISTRY NAME TYPE)
     set("${_pfx}_DEPS_${NAME}"   ${ARGN}     CACHE INTERNAL "" FORCE)
 endfunction()
 
-# Validate dependency isolation.
-#   janus_registry_validate(REGISTRY <r> SUBSYS_TYPES <t>... [CORE_TYPES <t>...])
+# Add dependencies to an entry that is already registered, e.g. those of a
+# separate target that is part of the entry's module.
+#   janus_registry_add_dependencies(<registry> <name> <dep>...)
+function(janus_registry_add_dependencies REGISTRY NAME)
+    set(_pfx "JANUS_REG_${REGISTRY}")
+    if(NOT NAME IN_LIST ${_pfx}_NAMES)
+        message(FATAL_ERROR "janus_registry_add_dependencies: '${NAME}' is not registered in ${REGISTRY}")
+    endif()
+    set(_deps ${${_pfx}_DEPS_${NAME}} ${ARGN})
+    list(REMOVE_DUPLICATES _deps)
+    set("${_pfx}_DEPS_${NAME}" ${_deps} CACHE INTERNAL "" FORCE)
+endfunction()
+
+# Declare that an entry is part of another entry's module (e.g. a protocol
+# library of a subsystem). A part may depend on its owner although both have
+# the same level.
+#   janus_registry_set_owner(<registry> <name> <owner>)
+function(janus_registry_set_owner REGISTRY NAME OWNER)
+    set("JANUS_REG_${REGISTRY}_OWNER_${NAME}" "${OWNER}" CACHE INTERNAL "" FORCE)
+endfunction()
+
+# Validate that every dependency points to a lower layer.
+#   janus_registry_validate(REGISTRY <r> LEVELS <TYPE>=<n>... [UNRANKED_TYPES <t>...])
 #
-# Rules enforced:
-#   * No entry whose type is in SUBSYS_TYPES (except "kmain") may depend on
-#     another SUBSYS_TYPES entry.
-#   * No entry whose type is in CORE_TYPES may depend on a SUBSYS_TYPES entry.
+# LEVELS assigns a level to each type. An entry may only depend on entries with
+# a strictly lower level, so dependencies within a layer are rejected too.
+# Exceptions:
+#   * dependencies on entries whose type is in UNRANKED_TYPES (e.g. contracts,
+#     which are checked by their own allowlist);
+#   * a dependency of a part on its owner (janus_registry_set_owner()).
+# A type in neither list, or a dependency that is not registered, is an error,
+# so nothing bypasses the check.
 function(janus_registry_validate)
-    cmake_parse_arguments(ARG "" "REGISTRY" "SUBSYS_TYPES;CORE_TYPES" ${ARGN})
-    message(STATUS "Validating dependency isolation...")
+    cmake_parse_arguments(ARG "" "REGISTRY" "LEVELS;UNRANKED_TYPES" ${ARGN})
+    message(STATUS "Validating layer dependencies...")
     set(_pfx "JANUS_REG_${ARG_REGISTRY}")
     set(_names "${${_pfx}_NAMES}")
 
-    set(_subsys_names "")
-    foreach(name ${_names})
-        if("${${_pfx}_TYPE_${name}}" IN_LIST ARG_SUBSYS_TYPES)
-            list(APPEND _subsys_names "${name}")
-        endif()
+    foreach(_entry IN LISTS ARG_LEVELS)
+        string(REPLACE "=" ";" _pair "${_entry}")
+        list(GET _pair 0 _type)
+        list(GET _pair 1 _level)
+        set(_level_of_${_type} "${_level}")
     endforeach()
 
-    foreach(name ${_subsys_names})
-        if(NOT name STREQUAL "kmain")
-            foreach(dep ${${_pfx}_DEPS_${name}})
-                if(dep IN_LIST _subsys_names)
-                    message(FATAL_ERROR
-                        "ISOLATION VIOLATION: Subsystem '${name}' cannot depend on "
-                        "subsystem '${dep}'. Subsystems must be independent.")
-                endif()
-            endforeach()
+    foreach(name IN LISTS _names)
+        set(_type "${${_pfx}_TYPE_${name}}")
+        if(_type IN_LIST ARG_UNRANKED_TYPES)
+            continue()
         endif()
-    endforeach()
+        if(NOT DEFINED _level_of_${_type})
+            message(FATAL_ERROR "Registry ${ARG_REGISTRY}: '${name}' has type '${_type}', which has no level.")
+        endif()
+        set(_level "${_level_of_${_type}}")
 
-    foreach(name ${_names})
-        if("${${_pfx}_TYPE_${name}}" IN_LIST ARG_CORE_TYPES)
-            foreach(dep ${${_pfx}_DEPS_${name}})
-                if(dep IN_LIST _subsys_names)
-                    message(FATAL_ERROR
-                        "ISOLATION VIOLATION: Core module '${name}' cannot depend on "
-                        "subsystem '${dep}'. Core modules may only depend on libs.")
-                endif()
-            endforeach()
-        endif()
+        foreach(dep IN LISTS ${_pfx}_DEPS_${name})
+            if(NOT dep IN_LIST _names)
+                message(FATAL_ERROR
+                    "LAYER VIOLATION: '${name}' depends on '${dep}', which is not in the registry, "
+                    "so its layer cannot be checked.")
+            endif()
+            set(_dep_type "${${_pfx}_TYPE_${dep}}")
+            if(_dep_type IN_LIST ARG_UNRANKED_TYPES OR dep STREQUAL "${${_pfx}_OWNER_${name}}")
+                continue()
+            endif()
+            set(_dep_level "${_level_of_${_dep_type}}")
+            if(NOT _dep_level LESS _level)
+                message(FATAL_ERROR
+                    "LAYER VIOLATION: '${name}' (${_type}, L${_level}) depends on '${dep}' "
+                    "(${_dep_type}, L${_dep_level}). Dependencies must point to a lower layer, "
+                    "not to the same layer or above. To use a module of the same layer, invert the "
+                    "dependency and wire it through kmain (see docs/02-architecture.md).")
+            endif()
+        endforeach()
     endforeach()
 endfunction()
 

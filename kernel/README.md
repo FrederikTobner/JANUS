@@ -7,7 +7,7 @@ The kernel is built as a freestanding executable (`kernel-<protocol>.elf`) that 
 
 ### cmake/
 
-Kernel-only CMake helper functions (`janus_add_library`, `janus_add_core`, `janus_add_subsys`, ...) and kernel ABI compiler flags. Only ever included from `kernel/CMakeLists.txt`. See [cmake/README.md](./cmake/README.md) for more details.
+Kernel-only CMake helpers: the registry and its layer check, the shared module helper, contracts, arch libraries and the kernel ABI compiler flags. Each layer keeps the helper for its own modules in `L<n>-<layer>/cmake/` (e.g. `janus_add_support()`, `janus_add_subsys()`). Only ever included from `kernel/CMakeLists.txt`. See [cmake/README.md](./cmake/README.md) for more details.
 
 ### asm
 

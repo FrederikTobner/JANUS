@@ -1,6 +1,6 @@
 # mem - freestanding memory primitives (memset/memcpy/memmove/memcmp)
 
-janus_add_library(mem
+janus_add_support(mem
     SOURCES
         src/mem.c
 )

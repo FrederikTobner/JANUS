@@ -2,33 +2,37 @@
 
 ```mermaid
 graph TD
-  subgraph library_layer["Library Layer"]
+  subgraph l1_asm["L1 ASM"]
+    janus_asm[("janus_asm")]
+  end
+  subgraph l2_support["L2 Support"]
     gfx("gfx")
     fmt("fmt")
     page_tables("page_tables")
     mem("mem")
   end
-  subgraph core_layer["Core Layer"]
+  subgraph l3_runtime["L3 Runtime"]
     kio(["kio"])
+  end
+  subgraph l4_services["L4 Services"]
     kmalloc(["kmalloc"])
   end
-  subgraph subsystem_layer["Subsystem Layer"]
+  subgraph l5_subsystems["L5 Subsystems"]
     boot["boot"]
     drivers["drivers"]
     interrupts["interrupts"]
     mm["mm"]
-    kmain["kmain"]
   end
-  subgraph protocol_libraries["Protocol Libraries"]
+  subgraph l5_protocol_libraries["L5 Protocol Libraries"]
     boot_multiboot2[["boot_multiboot2"]]
     boot_limine[["boot_limine"]]
   end
-  subgraph executables["Executables"]
+  subgraph l6_composition_root["L6 Composition Root"]
+    kmain["kmain"]
+  end
+  subgraph l7_kernel_images["L7 Kernel Images"]
     kernel_limine_elf{{"kernel-limine.elf"}}
     kernel_multiboot2_elf{{"kernel-multiboot2.elf"}}
-  end
-  subgraph asm_layer["ASM Layer"]
-    janus_asm[("janus_asm")]
   end
   subgraph contracts["Contracts"]
     janus_contract_memmap(("memmap"))
@@ -44,7 +48,10 @@ graph TD
   boot_multiboot2 --> boot
   boot_limine --> boot
   drivers -.-> janus_contract_display
+  drivers --> janus_asm
+  drivers --> gfx
   interrupts --> kio
+  interrupts --> janus_asm
   mm --> kio
   mm --> mem
   mm -.-> janus_contract_memmap

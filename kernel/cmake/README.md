@@ -6,8 +6,17 @@ A hosted build (`tools/`, future `user/`) must never pick up `-nostdlib`/`-ffree
 
 ## Registry.cmake
 
-Thin wrapper around [`cmake/Registry.cmake`](../../cmake/Registry.cmake)'s generic engine that sets up the `KERNEL` registry namespace and defines `janus_register()`, `janus_validate_registry()`, `janus_write_mermaid_diagram()`.
-Mirrors [`tools/cmake/Registry.cmake`](../../tools/cmake/Registry.cmake) exactly.
+Thin wrapper around [`cmake/Registry.cmake`](../../cmake/Registry.cmake)'s generic engine that sets up the `KERNEL` registry namespace.
+It holds the layer table (`JANUS_KERNEL_LAYERS`): the level and directory of every registry type, from `ASM` (L1, `L1-asm`) to `EXEC` (L7, `L7-entry`).
+`CONTRACT` is unranked, because contracts are shared types whose consumers `janus_validate_contracts()` checks.
+
+- `janus_register(name type deps)` registers a module and fails if it is not defined inside its type's layer directory.
+- `janus_register_protocol(name owner)` registers a boot protocol library as a part of its subsystem.
+- `janus_register_add_dependencies(name deps...)` adds dependencies to a module, e.g. those of its arch library.
+- `janus_validate_registry()` fails configure if any dependency does not point to a lower layer, or names a target outside the registry. A protocol library may depend on its own subsystem, and any module on the contracts it is allowed to use.
+- `janus_write_mermaid_diagram()` writes the dependency graph to `docs/generated/`.
+
+Mirrors [`tools/cmake/Registry.cmake`](../../tools/cmake/Registry.cmake), which has no layers.
 
 ## CompilerFlags.cmake
 
@@ -22,37 +31,36 @@ which is a shared (not kernel-only) fact consumed by `kernel/L7-entry` and `cmak
 
 ## Target helpers
 
-### `Library.cmake` — `janus_add_library(name SOURCES ... [DEPENDENCIES ...])`
+Each layer keeps the helper for its modules in its own `cmake/` folder. All of them take `name SOURCES ... [DEPENDENCIES ...]` and register the module with the layer's type:
 
-Used for creating a kernel library (STATIC, or INTERFACE when no sources are provided).
+| Helper | File | Type, layer |
+|---|---|---|
+| `janus_add_support()` | `kernel/L2-support/cmake/Support.cmake` | `SUPPORT`, L2 |
+| `janus_add_runtime()` | `kernel/L3-runtime/cmake/Runtime.cmake` | `RUNTIME`, L3 |
+| `janus_add_service()` | `kernel/L4-services/cmake/Service.cmake` | `SERVICE`, L4 |
+| `janus_add_subsys()` | `kernel/L5-subsys/cmake/Subsystem.cmake` | `SUBSYS`, L5; also adds an `arch/` subdirectory if present |
+| `janus_add_composition_root()` | `kernel/L6-kmain/cmake/CompositionRoot.cmake` | `KMAIN`, L6 |
 
-### `Core.cmake` — `janus_add_core(name SOURCES ... [DEPENDENCIES ...])`
-
-Used for creating a core service.
+Each creates a STATIC library, or an INTERFACE library when no sources are given.
 
 ### `Contract.cmake` — `janus_add_contract(name [CONSUMERS ...])`
 
 Used for creating a contract between some subsystems, that need to share a datastructure.
 
-### `Subsystem.cmake` — `janus_add_subsys(name SOURCES ... [DEPENDENCIES ...])`
+### `ArchSource.cmake` — `janus_add_arch_subsys(name SOURCES ... [DEPENDENCIES ...])`
 
-Used for creating a kernel subsystem.
-Automatically detects an `arch/CMakeLists.txt` and calls `add_subdirectory(arch)`.
-
-### `ArchSource.cmake` — `janus_add_arch_subsys(name SOURCES ...)`
-
-Called from within `arch/CMakeLists.txt`.
+Called from within `arch/<arch>/CMakeLists.txt`.
 Creates a `${name}_arch` static library with the three-tier include hierarchy as PUBLIC paths.
+The arch library is part of its subsystem: its dependencies are added to the subsystem's registry entry, and the contract check inspects it on the subsystem's behalf.
 
 ### `Executable.cmake` — `janus_add_kernel(TARGET ... LINKER_SCRIPT ... DEPENDENCIES ... OBJECTS ...)`
 
-Links a kernel ELF from object libraries and dependencies.
-Called from `_start/<arch>/` to produce the final `kernel-<protocol>.elf`.
+In `kernel/L7-entry/cmake/`. Links a kernel ELF from object libraries and dependencies.
+Called from `L7-entry/<arch>/` to produce the final `kernel-<protocol>.elf`.
 
 ### `Module.cmake`
 
-Private helper (`_janus_add_module`) shared by `Library.cmake`, `Core.cmake`,
-and `Subsystem.cmake`. Not meant to be used directly.
+Private helper (`_janus_add_module`) shared by the layer helpers above. Not meant to be used directly.
 With `JANUS_ENABLE_KTEST=ON` it also builds the module's in-kernel tests, `tests/*.c` and `arch/<arch>/tests/*.c`, as `<name>_ktests`, and `janus_add_kernel()` links them into every kernel image.
 See [`kernel/tests/ktest/README.md`](../tests/ktest/README.md).
 

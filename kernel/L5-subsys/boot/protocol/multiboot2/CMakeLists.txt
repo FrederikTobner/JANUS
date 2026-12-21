@@ -5,7 +5,7 @@ add_library(boot_multiboot2 STATIC
     multiboot2_boot.c
 )
 
-janus_register(boot_multiboot2 PROTOCOL_LIB "boot")
+janus_register_protocol(boot_multiboot2 boot)
 
 target_link_libraries(boot_multiboot2 PUBLIC boot)
 target_include_directories(boot_multiboot2

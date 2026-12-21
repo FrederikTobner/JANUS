@@ -97,16 +97,22 @@ function(janus_validate_contracts)
 
             # LINK_LIBRARIES holds *direct* (private + public) dependencies of
             # STATIC/SHARED targets.  INTERFACE targets use INTERFACE_LINK_LIBRARIES.
-            get_target_property(_link_libs  ${name} LINK_LIBRARIES)
-            get_target_property(_iface_libs ${name} INTERFACE_LINK_LIBRARIES)
-
+            # A subsystem's arch library (<name>_arch) is part of the subsystem and
+            # is checked on its behalf.
             set(_direct "")
-            if(_link_libs)
-                list(APPEND _direct ${_link_libs})
-            endif()
-            if(_iface_libs)
-                list(APPEND _direct ${_iface_libs})
-            endif()
+            foreach(_target IN ITEMS ${name} ${name}_arch)
+                if(NOT TARGET ${_target})
+                    continue()
+                endif()
+                get_target_property(_link_libs  ${_target} LINK_LIBRARIES)
+                get_target_property(_iface_libs ${_target} INTERFACE_LINK_LIBRARIES)
+                if(_link_libs)
+                    list(APPEND _direct ${_link_libs})
+                endif()
+                if(_iface_libs)
+                    list(APPEND _direct ${_iface_libs})
+                endif()
+            endforeach()
 
             if(contract_target IN_LIST _direct)
                 if(NOT name IN_LIST allowed)

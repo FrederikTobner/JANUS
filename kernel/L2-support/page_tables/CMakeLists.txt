@@ -8,7 +8,7 @@ file(GLOB_RECURSE PAGE_TABLE_ARCH_SPECIFIC_SOURCES CONFIGURE_DEPENDS "${CMAKE_CU
 # arch/<arch>/tests/ holds ktest cases, which are built separately (page_tables_ktests).
 list(FILTER PAGE_TABLE_ARCH_SPECIFIC_SOURCES EXCLUDE REGEX "/arch/${JANUS_TARGET_ARCH}/tests/")
 
-janus_add_library(page_tables
+janus_add_support(page_tables
      SOURCES
          ${PAGE_TABLE_ARCH_SPECIFIC_SOURCES}
      DEPENDENCIES

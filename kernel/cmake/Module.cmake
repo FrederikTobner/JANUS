@@ -2,9 +2,10 @@
     Module.cmake - JANUS Module Helper — private
 
     Provides _janus_add_module(), the common implementation shared by
-    janus_add_library(), janus_add_core(), and janus_add_subsys().
+    janus_add_support(), janus_add_runtime(), janus_add_service(),
+    janus_add_subsys() and janus_add_composition_root().
     Callers are responsible for any type-specific behaviour (arch subdirectory
-    for subsystems, placeholder status messages for libraries, etc.).
+    for subsystems).
 ]]
 
 include_guard(GLOBAL)

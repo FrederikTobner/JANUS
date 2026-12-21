@@ -1,7 +1,9 @@
 #[[
-    Subsystem.cmake - JANUS Subsystem Helper
+    Subsystem.cmake - JANUS Subsystem Layer (L5) Helper
+    Provides janus_add_subsys() for creating kernel subsystems.
 
-    Provides janus_add_subsys() for creating kernel subsystems 
+    Subsystems may only depend on lower layers, never on each other;
+    janus_validate_registry() enforces this (kernel/cmake/Registry.cmake).
 ]]
 
 include_guard(GLOBAL)
@@ -26,17 +28,11 @@ include(Module)
 #       [DEPENDENCIES dep1 dep2]
 #   )
 #
-# Architecture-specific code lives in arch/ subdirectory with its own CMakeLists.txt.
-# The arch CMakeLists.txt uses janus_add_arch_subsys() to add sources explicitly.
-# Enforces subsystem isolation - subsystems cannot depend on other subsystems.
+# Architecture-specific code lives in the arch/ subdirectory with its own
+# CMakeLists.txt, which builds <name>_arch with janus_add_arch_subsys().
 #
 function(janus_add_subsys NAME)
     cmake_parse_arguments(ARG "" "" "SOURCES;DEPENDENCIES" ${ARGN})
-
-    # Export subsystem identity to parent scope so janus_add_arch_subsys() can
-    # read it when the arch subdirectory is processed below.
-    set(JANUS_CURRENT_SUBSYS_NAME "${NAME}"                    PARENT_SCOPE)
-    set(JANUS_CURRENT_SUBSYS_DIR  "${CMAKE_CURRENT_SOURCE_DIR}" PARENT_SCOPE)
 
     _janus_add_module("${NAME}" SUBSYS
         SOURCES      ${ARG_SOURCES}
@@ -44,10 +40,7 @@ function(janus_add_subsys NAME)
     )
 
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/arch/CMakeLists.txt")
-        set(_has_arch TRUE)
         add_subdirectory(arch)
         target_link_libraries("${NAME}" PUBLIC "${NAME}_arch")
-    else()
-        set(_has_arch FALSE)
     endif()
 endfunction()

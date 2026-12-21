@@ -115,8 +115,9 @@ function(janus_ktest_check_unbuilt)
             "These files define ktest cases but are not built, so their tests would never run:\n"
             "  ${_listing}\n"
             "Move each file into <module>/tests/ (or <module>/arch/<arch>/tests/ for one "
-            "architecture), where <module> is a directory that calls janus_add_library(), "
-            "janus_add_core() or janus_add_subsys(); tests there are built automatically. "
+            "architecture), where <module> is a directory that calls janus_add_support(), "
+            "janus_add_runtime(), janus_add_service() or janus_add_subsys(); tests there are "
+            "built automatically. "
             "Test files outside any module need janus_ktest_add_cases(). If a file is built "
             "only by an opt-in option, put it in a folder declared with janus_ktest_optional_dir().")
     endif()

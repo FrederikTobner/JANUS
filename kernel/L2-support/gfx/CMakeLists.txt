@@ -7,7 +7,7 @@
 #   gfx_surface_blit_mono                     — 1-bpp mono-bitmap blit
 #   gfx_surface_scroll                        — scanline-copy scroll + fill
 
-janus_add_library(gfx
+janus_add_support(gfx
     SOURCES
         src/draw.c
 )

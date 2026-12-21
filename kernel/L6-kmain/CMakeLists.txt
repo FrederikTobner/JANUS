@@ -1,4 +1,7 @@
-# Kernel init module - the final assembly point
+# Composition root (L6): kernel_main(), the only module that may depend on subsystems.
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(CompositionRoot)
+
 # Fault testing configuration. This is used to enable fault injection for testing purposes. 
 option(JANUS_TEST_FAULTS "Enable fault injection for testing" OFF)
 if(JANUS_TEST_FAULTS)
@@ -15,8 +18,8 @@ endif()
 
 file(GLOB_RECURSE INIT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 
-# kmain links to subsystems - arch includes propagate automatically via PUBLIC
-janus_add_subsys(kmain SOURCES ${INIT_SOURCES}
+# kmain wires the subsystems together - arch includes propagate automatically via PUBLIC
+janus_add_composition_root(kmain SOURCES ${INIT_SOURCES}
     DEPENDENCIES
         drivers
         boot

@@ -4,8 +4,8 @@
     Test files are found by location, so adding a test needs no CMake change:
       <module>/tests/*.c                  portable tests of a module
       <module>/arch/<arch>/tests/*.c      tests for the architecture being built
-    where <module> is any directory that creates a module with janus_add_library(),
-    janus_add_core() or janus_add_subsys(). _janus_add_module() calls
+    where <module> is any directory that creates a module with janus_add_support(),
+    janus_add_runtime(), janus_add_service() or janus_add_subsys(). _janus_add_module() calls
     janus_ktest_add_module_tests() for each of them.
 
     Each module's tests become one OBJECT library, <module>_ktests, compiled with
