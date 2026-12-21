@@ -14,14 +14,14 @@
  * License for more details.                                                 *
  ****************************************************************************/
 
-/// @file arch/impl/drivers/mmio.h
+/// @file arch/internal/drivers/mmio.h
 /// @brief AArch64 Memory-Mapped I/O helpers.
 ///
 /// Provides inline functions for MMIO access on AArch64.
-/// Unlike x86_64 which uses port I/O (inb/outb), AArch64 uses MMIO exclusively.
+/// Unlike x86_64, which also has port I/O (asm_io_outb/asm_io_inb), AArch64 uses MMIO exclusively.
 
-#ifndef AARCH64_IMPL_DRIVERS_MMIO_H
-#define AARCH64_IMPL_DRIVERS_MMIO_H
+#ifndef AARCH64_INTERNAL_DRIVERS_MMIO_H
+#define AARCH64_INTERNAL_DRIVERS_MMIO_H
 
 #include <janus/attributes.h>
 #include <janus/types.h>
@@ -74,4 +74,4 @@ static __always_inline u32 mmio_read32(u64 addr)
     return *(u32 volatile *) addr;
 }
 
-#endif /* AARCH64_IMPL_DRIVERS_MMIO_H */
+#endif /* AARCH64_INTERNAL_DRIVERS_MMIO_H */

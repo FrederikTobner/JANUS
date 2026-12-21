@@ -23,7 +23,7 @@
 /// Provides low-level VGA text mode (0xB8000) operations.
 /// Simple functions are inlined for performance.
 
-#include <arch/impl/drivers/io.h>
+#include <asm/io.h>
 #include <janus/attributes.h>
 #include <janus/types.h>
 
@@ -68,10 +68,10 @@ vga_write_cell(u16 volatile * buffer, u16 x, u16 y, char character, u8 foregroun
 static __always_inline void vga_set_cursor(u16 x, u16 y)
 {
     u16 pos = (u16) ((y * VGA_WIDTH) + x);
-    outb(VGA_CRTC_INDEX, 0x0F);
-    outb(VGA_CRTC_DATA, (u8) (pos & 0xFF));
-    outb(VGA_CRTC_INDEX, 0x0E);
-    outb(VGA_CRTC_DATA, (u8) ((pos >> 8) & 0xFF));
+    asm_io_outb(VGA_CRTC_INDEX, 0x0F);
+    asm_io_outb(VGA_CRTC_DATA, (u8) (pos & 0xFF));
+    asm_io_outb(VGA_CRTC_INDEX, 0x0E);
+    asm_io_outb(VGA_CRTC_DATA, (u8) ((pos >> 8) & 0xFF));
 }
 
 /// @brief Scroll the VGA text buffer up by one row.

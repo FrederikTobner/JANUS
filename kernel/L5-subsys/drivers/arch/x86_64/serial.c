@@ -20,7 +20,7 @@
 /// Implements arch_serial_* contract from <arch/drivers/serial.h>.
 
 #include <arch/drivers/serial.h>
-#include <arch/impl/drivers/io.h>
+#include <asm/io.h>
 #include <janus/errno.h>
 
 // COM1 port addresses
@@ -41,55 +41,55 @@ __cold error_t arch_serial_init(__unused u64 hhdm_offset, __unused u64 kernel_ph
     // x86_64 uses port I/O, not MMIO, so these parameters are unused
 
     // Disable all interrupts
-    outb(COM1_INT_EN, 0x00);
+    asm_io_outb(COM1_INT_EN, 0x00);
 
     // Enable DLAB (set baud rate divisor)
-    outb(COM1_LINE_CTRL, 0x80);
+    asm_io_outb(COM1_LINE_CTRL, 0x80);
 
     // Set divisor to 3 (lo byte) for 38400 baud
-    outb(COM1_DATA, 0x03);
-    outb(COM1_INT_EN, 0x00); // (hi byte)
+    asm_io_outb(COM1_DATA, 0x03);
+    asm_io_outb(COM1_INT_EN, 0x00); // (hi byte)
 
     // 8 bits, no parity, one stop bit (8N1)
-    outb(COM1_LINE_CTRL, 0x03);
+    asm_io_outb(COM1_LINE_CTRL, 0x03);
 
     // Enable FIFO, clear them, with 14-byte threshold
-    outb(COM1_FIFO_CTRL, 0xC7);
+    asm_io_outb(COM1_FIFO_CTRL, 0xC7);
 
     // IRQs enabled, RTS/DSR set
-    outb(COM1_MODEM_CTRL, 0x0B);
+    asm_io_outb(COM1_MODEM_CTRL, 0x0B);
 
     // Set in loopback mode to test the serial chip
-    outb(COM1_MODEM_CTRL, 0x1E);
+    asm_io_outb(COM1_MODEM_CTRL, 0x1E);
 
     // Test serial chip (send byte 0xAE and check if serial returns same byte)
-    outb(COM1_DATA, 0xAE);
-    if (inb(COM1_DATA) != 0xAE) {
+    asm_io_outb(COM1_DATA, 0xAE);
+    if (asm_io_inb(COM1_DATA) != 0xAE) {
         return JANUS_ENODEV;
     }
 
     // If serial is not faulty, set it in normal operation mode
-    outb(COM1_MODEM_CTRL, 0x0F);
+    asm_io_outb(COM1_MODEM_CTRL, 0x0F);
 
     return JANUS_OK;
 }
 
 bool arch_serial_tx_ready(void)
 {
-    return (inb(COM1_LINE_STAT) & LINE_STAT_TX_EMPTY) != 0;
+    return (asm_io_inb(COM1_LINE_STAT) & LINE_STAT_TX_EMPTY) != 0;
 }
 
 void arch_serial_write(u8 byte)
 {
-    outb(COM1_DATA, byte);
+    asm_io_outb(COM1_DATA, byte);
 }
 
 bool arch_serial_rx_ready(void)
 {
-    return (inb(COM1_LINE_STAT) & LINE_STAT_RX_READY) != 0;
+    return (asm_io_inb(COM1_LINE_STAT) & LINE_STAT_RX_READY) != 0;
 }
 
 u8 arch_serial_read(void)
 {
-    return inb(COM1_DATA);
+    return asm_io_inb(COM1_DATA);
 }
