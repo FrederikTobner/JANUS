@@ -42,58 +42,19 @@ typedef struct {
     u32 used;
 } mb2_builder_t;
 
-static mb2_builder_t mb2_begin(void)
-{
-    mb2_builder_t const builder = {.base = g_buffer, .used = sizeof(multiboot_info_t)};
-    multiboot_info_t * const info = (multiboot_info_t *) g_buffer;
-    info->reserved = 0;
-    return builder;
-}
+static mb2_builder_t mb2_begin(void);
 
 /// Start a tag of the given type and size; returns where it begins.
-static u8 * mb2_tag(mb2_builder_t * builder, u32 type, u32 size)
-{
-    u8 * const tag_start = builder->base + builder->used;
-    multiboot_tag_t * const tag = (multiboot_tag_t *) tag_start;
-    tag->type = type;
-    tag->size = size;
-    builder->used += (size + 7U) & ~7U;
-    return tag_start;
-}
+static u8 * mb2_tag(mb2_builder_t * builder, u32 type, u32 size);
 
 /// Add a memory map tag with @p count entries spaced @p entry_size bytes apart.
-static void mb2_mmap(mb2_builder_t * builder, u32 entry_size, multiboot_mmap_entry_t const * entries, u32 count)
-{
-    u32 const size = (u32) sizeof(multiboot_tag_mmap_t) + (count * entry_size);
-    multiboot_tag_mmap_t * const tag = (multiboot_tag_mmap_t *) mb2_tag(builder, MULTIBOOT2_TAG_MMAP, size);
-    tag->entry_size = entry_size;
-    tag->entry_version = 0;
-    u8 * cursor = (u8 *) tag->entries;
-    for (u32 i = 0; i < count; ++i) {
-        *(multiboot_mmap_entry_t *) cursor = entries[i];
-        cursor += entry_size;
-    }
-}
+static void mb2_mmap(mb2_builder_t * builder, u32 entry_size, multiboot_mmap_entry_t const * entries, u32 count);
 
 /// Close the tag list with an end tag and record the total size.
-static void const * mb2_end(mb2_builder_t * builder)
-{
-    (void) mb2_tag(builder, MULTIBOOT2_TAG_TYPE_END, sizeof(multiboot_tag_t));
-    ((multiboot_info_t *) builder->base)->total_size = builder->used;
-    return builder->base;
-}
+static void const * mb2_end(mb2_builder_t * builder);
 
 /// Fill the context with values the parser must overwrite.
-static void poison_context(void)
-{
-    g_context.protocol = BOOT_PROTOCOL_LIMINE;
-    g_context.hhdm_offset = 0xDEAD;
-    g_context.kernel_phys_base = 0xDEAD;
-    g_context.kernel_virt_base = 0xDEAD;
-    g_context.kernel_phys_end = 0;
-    g_context.display.mode = DISPLAY_MODE_FRAMEBUFFER;
-    g_context.memmap.count = 99;
-}
+static void poison_context(void);
 
 /// Initializer of one memory map entry.
 #define MMAP_ENTRY(address, length, mb2_type) {.addr = (address), .len = (length), .type = (mb2_type), .reserved = 0}
@@ -294,4 +255,53 @@ KTEST(multiboot2, missing_end_tag_stops_at_total_size)
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, g_buffer), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, 1U);
+}
+
+static mb2_builder_t mb2_begin(void)
+{
+    mb2_builder_t const builder = {.base = g_buffer, .used = sizeof(multiboot_info_t)};
+    multiboot_info_t * const info = (multiboot_info_t *) g_buffer;
+    info->reserved = 0;
+    return builder;
+}
+
+static u8 * mb2_tag(mb2_builder_t * builder, u32 type, u32 size)
+{
+    u8 * const tag_start = builder->base + builder->used;
+    multiboot_tag_t * const tag = (multiboot_tag_t *) tag_start;
+    tag->type = type;
+    tag->size = size;
+    builder->used += (size + 7U) & ~7U;
+    return tag_start;
+}
+
+static void mb2_mmap(mb2_builder_t * builder, u32 entry_size, multiboot_mmap_entry_t const * entries, u32 count)
+{
+    u32 const size = (u32) sizeof(multiboot_tag_mmap_t) + (count * entry_size);
+    multiboot_tag_mmap_t * const tag = (multiboot_tag_mmap_t *) mb2_tag(builder, MULTIBOOT2_TAG_MMAP, size);
+    tag->entry_size = entry_size;
+    tag->entry_version = 0;
+    u8 * cursor = (u8 *) tag->entries;
+    for (u32 i = 0; i < count; ++i) {
+        *(multiboot_mmap_entry_t *) cursor = entries[i];
+        cursor += entry_size;
+    }
+}
+
+static void const * mb2_end(mb2_builder_t * builder)
+{
+    (void) mb2_tag(builder, MULTIBOOT2_TAG_TYPE_END, sizeof(multiboot_tag_t));
+    ((multiboot_info_t *) builder->base)->total_size = builder->used;
+    return builder->base;
+}
+
+static void poison_context(void)
+{
+    g_context.protocol = BOOT_PROTOCOL_LIMINE;
+    g_context.hhdm_offset = 0xDEAD;
+    g_context.kernel_phys_base = 0xDEAD;
+    g_context.kernel_virt_base = 0xDEAD;
+    g_context.kernel_phys_end = 0;
+    g_context.display.mode = DISPLAY_MODE_FRAMEBUFFER;
+    g_context.memmap.count = 99;
 }

@@ -23,26 +23,18 @@ extern ktest_case_t const __stop_ktests[];
 
 /// Mark @p ctx as failed and count the failure.
 /// @return Whether this failure is printed (see KTEST_MAX_REPORTED_FAILURES).
-static bool ktest_record_failure(ktest_ctx_t * ctx)
-{
-    ctx->failed = true;
-    ++ctx->failures;
-    if (ctx->failures == KTEST_MAX_REPORTED_FAILURES + 1) {
-        kprintf("    (more failures in this case are counted but not printed)\n");
-    }
-    return ctx->failures <= KTEST_MAX_REPORTED_FAILURES;
-}
+static bool ktest_record_failure(ktest_ctx_t * ctx);
 
 /// Record a failure and print its location line.
 /// @return Whether the failure is printed, so its details should follow.
-static bool ktest_report(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
-{
-    if (!ktest_record_failure(ctx)) {
-        return false;
-    }
-    kprintf("    %s:%d: %s\n", file, line, expr);
-    return true;
-}
+static bool ktest_report(ktest_ctx_t * ctx, char const * file, int line, char const * expr);
+
+/// Whether @p text is `NULL` or an integer literal such as `0`, `-1`, `0x1000` or
+/// `4096UL`, whose value the check line already shows.
+static bool ktest_is_literal(char const * text);
+
+/// Print one operand as `<expr> == <decimal> (<hex>)`, or `<expr> == <hex>` for a pointer.
+static void ktest_print_value(ktest_value_t const * value);
 
 void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
 {
@@ -89,48 +81,6 @@ bool ktest_mem_eq_impl(
                 (unsigned int) bytes_b[first]);
     }
     return false;
-}
-
-/// Whether @p text is `NULL` or an integer literal such as `0`, `-1`, `0x1000` or
-/// `4096UL`, whose value the check line already shows.
-static bool ktest_is_literal(char const * text)
-{
-    if (text[0] == 'N' && text[1] == 'U' && text[2] == 'L' && text[3] == 'L' && text[4] == '\0') {
-        return true;
-    }
-    if (*text == '-') {
-        ++text;
-    }
-    if (*text < '0' || *text > '9') {
-        return false;
-    }
-    for (; *text != '\0'; ++text) {
-        char const c = *text;
-        bool const digit = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-        bool const marker = c == 'x' || c == 'X' || c == 'u' || c == 'U' || c == 'l' || c == 'L';
-        if (!digit && !marker) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/// Print one operand as `<expr> == <decimal> (<hex>)`, or `<expr> == <hex>` for a pointer.
-static void ktest_print_value(ktest_value_t const * value)
-{
-    if (ktest_is_literal(value->expr)) {
-        return;
-    }
-    // Hex in the operand's own width, so an s32 of -1 reads 0xffffffff.
-    u64 const mask = value->size >= sizeof(u64) ? ~(u64) 0 : ((u64) 1 << (value->size * 8U)) - 1;
-    unsigned long long const hex = value->bits & mask;
-    if (value->is_pointer) {
-        kprintf("      %s == 0x%llx\n", value->expr, hex);
-    } else if (value->is_signed) {
-        kprintf("      %s == %lld (0x%llx)\n", value->expr, (long long) (s64) value->bits, hex);
-    } else {
-        kprintf("      %s == %llu (0x%llx)\n", value->expr, (unsigned long long) value->bits, hex);
-    }
 }
 
 void ktest_fail_compare_impl(
@@ -186,4 +136,62 @@ __noreturn void ktest_run_all(void)
 
     kprintf("KTEST: FAIL %llu\n", (unsigned long long) failed);
     ktest_exit(false);
+}
+
+static bool ktest_record_failure(ktest_ctx_t * ctx)
+{
+    ctx->failed = true;
+    ++ctx->failures;
+    if (ctx->failures == KTEST_MAX_REPORTED_FAILURES + 1) {
+        kprintf("    (more failures in this case are counted but not printed)\n");
+    }
+    return ctx->failures <= KTEST_MAX_REPORTED_FAILURES;
+}
+
+static bool ktest_report(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
+{
+    if (!ktest_record_failure(ctx)) {
+        return false;
+    }
+    kprintf("    %s:%d: %s\n", file, line, expr);
+    return true;
+}
+
+static bool ktest_is_literal(char const * text)
+{
+    if (text[0] == 'N' && text[1] == 'U' && text[2] == 'L' && text[3] == 'L' && text[4] == '\0') {
+        return true;
+    }
+    if (*text == '-') {
+        ++text;
+    }
+    if (*text < '0' || *text > '9') {
+        return false;
+    }
+    for (; *text != '\0'; ++text) {
+        char const c = *text;
+        bool const digit = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        bool const marker = c == 'x' || c == 'X' || c == 'u' || c == 'U' || c == 'l' || c == 'L';
+        if (!digit && !marker) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void ktest_print_value(ktest_value_t const * value)
+{
+    if (ktest_is_literal(value->expr)) {
+        return;
+    }
+    // Hex in the operand's own width, so an s32 of -1 reads 0xffffffff.
+    u64 const mask = value->size >= sizeof(u64) ? ~(u64) 0 : ((u64) 1 << (value->size * 8U)) - 1;
+    unsigned long long const hex = value->bits & mask;
+    if (value->is_pointer) {
+        kprintf("      %s == 0x%llx\n", value->expr, hex);
+    } else if (value->is_signed) {
+        kprintf("      %s == %lld (0x%llx)\n", value->expr, (long long) (s64) value->bits, hex);
+    } else {
+        kprintf("      %s == %llu (0x%llx)\n", value->expr, (unsigned long long) value->bits, hex);
+    }
 }

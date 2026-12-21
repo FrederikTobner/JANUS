@@ -16,37 +16,38 @@
 
 #include <ktest/ktest.h>
 
+enum assert_kind {
+    ASSERT_KIND_NULL,
+    ASSERT_KIND_NOT_NULL,
+    ASSERT_KIND_MEM_EQ,
+    ASSERT_KIND_FAIL,
+    ASSERT_KIND_COUNT,
+};
+
 // Each helper runs one assertion on a private context; its failure line on the serial log is expected noise.
 
-static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value)
-{
-    KTEST_ASSERT_TRUE(value);
-    *reached = true;
-}
+static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value);
 
-static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
-{
-    KTEST_ASSERT_EQ(lhs, rhs);
-    *reached = true;
-}
+static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs);
 
-static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
-{
-    KTEST_ASSERT_NE(lhs, rhs);
-    *reached = true;
-}
+static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs);
 
 /// Returns 1, 2, 3, ... and counts how often it was called.
-static int count_call(int * calls)
-{
-    return ++*calls;
-}
+static int count_call(int * calls);
 
 /// Both operands count their own calls; with offset 0 they are equal, otherwise not.
-static void assert_eq_counting_body(ktest_ctx_t * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset)
-{
-    KTEST_ASSERT_EQ(count_call(lhs_calls), count_call(rhs_calls) + offset);
-}
+static void assert_eq_counting_body(ktest_ctx_t * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset);
+
+// Every EXPECT variant fails once and execution continues past all of them.
+static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached);
+
+// Every check passes; nothing is recorded.
+static void all_passing_body(ktest_ctx_t * ktest_ctx);
+
+// Runs one failing ASSERT of the given kind; it must return before *reached is set.
+static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum assert_kind kind);
+
+static void many_failures_body(ktest_ctx_t * ktest_ctx, int count);
 
 KTEST(selftest, passing_assert_keeps_context_clean)
 {
@@ -126,85 +127,6 @@ KTEST(selftest, assert_eq_accepts_common_operand_types)
     KTEST_ASSERT_EQ(flag, true);
 }
 
-// Every EXPECT variant fails once and execution continues past all of them.
-// One statement block and branch per check macro, hence the NOLINT.
-// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
-static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached)
-{
-    int value = 0;
-    int * const pointer = &value;
-    int * const null_pointer = NULL;
-
-    KTEST_EXPECT_TRUE(value == 1);
-    KTEST_EXPECT_FALSE(value == 0);
-    KTEST_EXPECT_EQ(value, 1);
-    KTEST_EXPECT_NE(value, 0);
-    KTEST_EXPECT_NULL(pointer);
-    KTEST_EXPECT_NOT_NULL(null_pointer);
-    KTEST_EXPECT_MEM_EQ("abc", "abd", 3);
-    *reached = true;
-}
-
-// Every check passes; nothing is recorded.
-// One statement block and branch per check macro, hence the NOLINT.
-// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
-static void all_passing_body(ktest_ctx_t * ktest_ctx)
-{
-    int value = 0;
-    int * const pointer = &value;
-    int * const null_pointer = NULL;
-
-    KTEST_EXPECT_TRUE(value == 0);
-    KTEST_EXPECT_FALSE(value == 1);
-    KTEST_EXPECT_EQ(value, 0);
-    KTEST_EXPECT_NE(value, 1);
-    KTEST_EXPECT_NULL(null_pointer);
-    KTEST_EXPECT_NOT_NULL(pointer);
-    KTEST_EXPECT_MEM_EQ("abc", "abc", 3);
-    KTEST_ASSERT_NULL(null_pointer);
-    KTEST_ASSERT_NOT_NULL(pointer);
-    KTEST_ASSERT_MEM_EQ("abc", "abc", 3);
-}
-
-enum assert_kind {
-    ASSERT_KIND_NULL,
-    ASSERT_KIND_NOT_NULL,
-    ASSERT_KIND_MEM_EQ,
-    ASSERT_KIND_FAIL,
-    ASSERT_KIND_COUNT,
-};
-
-// Runs one failing ASSERT of the given kind; it must return before *reached is set.
-static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum assert_kind kind)
-{
-    int value = 0;
-    int * const pointer = &value;
-    int * const null_pointer = NULL;
-
-    switch (kind) {
-    case ASSERT_KIND_NULL:
-        KTEST_ASSERT_NULL(pointer);
-        break;
-    case ASSERT_KIND_NOT_NULL:
-        KTEST_ASSERT_NOT_NULL(null_pointer);
-        break;
-    case ASSERT_KIND_MEM_EQ:
-        KTEST_ASSERT_MEM_EQ("abc", "abd", 3);
-        break;
-    case ASSERT_KIND_FAIL:
-    default:
-        KTEST_FAIL("deliberate failure %d", (int) kind);
-    }
-    *reached = true;
-}
-
-static void many_failures_body(ktest_ctx_t * ktest_ctx, int count)
-{
-    for (int i = 0; i < count; ++i) {
-        KTEST_EXPECT_EQ(i, -1);
-    }
-}
-
 KTEST(selftest, failing_expects_mark_context_and_continue)
 {
     ktest_ctx_t ctx = {.failed = false};
@@ -241,4 +163,100 @@ KTEST(selftest, failures_beyond_the_print_limit_still_count)
     many_failures_body(&ctx, KTEST_MAX_REPORTED_FAILURES + 5);
     KTEST_EXPECT_TRUE(ctx.failed);
     KTEST_EXPECT_EQ(ctx.failures, (u32) (KTEST_MAX_REPORTED_FAILURES + 5));
+}
+
+static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value)
+{
+    KTEST_ASSERT_TRUE(value);
+    *reached = true;
+}
+
+static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
+{
+    KTEST_ASSERT_EQ(lhs, rhs);
+    *reached = true;
+}
+
+static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
+{
+    KTEST_ASSERT_NE(lhs, rhs);
+    *reached = true;
+}
+
+static int count_call(int * calls)
+{
+    return ++*calls;
+}
+
+static void assert_eq_counting_body(ktest_ctx_t * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset)
+{
+    KTEST_ASSERT_EQ(count_call(lhs_calls), count_call(rhs_calls) + offset);
+}
+
+// One statement block and branch per check macro, hence the NOLINT.
+// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
+static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached)
+{
+    int value = 0;
+    int * const pointer = &value;
+    int * const null_pointer = NULL;
+
+    KTEST_EXPECT_TRUE(value == 1);
+    KTEST_EXPECT_FALSE(value == 0);
+    KTEST_EXPECT_EQ(value, 1);
+    KTEST_EXPECT_NE(value, 0);
+    KTEST_EXPECT_NULL(pointer);
+    KTEST_EXPECT_NOT_NULL(null_pointer);
+    KTEST_EXPECT_MEM_EQ("abc", "abd", 3);
+    *reached = true;
+}
+
+// One statement block and branch per check macro, hence the NOLINT.
+// NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
+static void all_passing_body(ktest_ctx_t * ktest_ctx)
+{
+    int value = 0;
+    int * const pointer = &value;
+    int * const null_pointer = NULL;
+
+    KTEST_EXPECT_TRUE(value == 0);
+    KTEST_EXPECT_FALSE(value == 1);
+    KTEST_EXPECT_EQ(value, 0);
+    KTEST_EXPECT_NE(value, 1);
+    KTEST_EXPECT_NULL(null_pointer);
+    KTEST_EXPECT_NOT_NULL(pointer);
+    KTEST_EXPECT_MEM_EQ("abc", "abc", 3);
+    KTEST_ASSERT_NULL(null_pointer);
+    KTEST_ASSERT_NOT_NULL(pointer);
+    KTEST_ASSERT_MEM_EQ("abc", "abc", 3);
+}
+
+static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum assert_kind kind)
+{
+    int value = 0;
+    int * const pointer = &value;
+    int * const null_pointer = NULL;
+
+    switch (kind) {
+    case ASSERT_KIND_NULL:
+        KTEST_ASSERT_NULL(pointer);
+        break;
+    case ASSERT_KIND_NOT_NULL:
+        KTEST_ASSERT_NOT_NULL(null_pointer);
+        break;
+    case ASSERT_KIND_MEM_EQ:
+        KTEST_ASSERT_MEM_EQ("abc", "abd", 3);
+        break;
+    case ASSERT_KIND_FAIL:
+    default:
+        KTEST_FAIL("deliberate failure %d", (int) kind);
+    }
+    *reached = true;
+}
+
+static void many_failures_body(ktest_ctx_t * ktest_ctx, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        KTEST_EXPECT_EQ(i, -1);
+    }
 }

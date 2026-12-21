@@ -26,40 +26,23 @@
 
 #define FMT_TEST_BUFFER 64
 
-static u64 string_length(char const * text)
-{
-    u64 length = 0;
-    while (text[length] != '\0') {
-        ++length;
-    }
-    return length;
-}
+/// What capture_putc() collected: the text (truncated to fit) and the full length.
+typedef struct {
+    char text[FMT_TEST_BUFFER];
+    u64 length;
+} capture_t;
+
+static u64 string_length(char const * text);
 
 // By hand: the kernel has no strcmp.
-static bool strings_equal(char const * a, char const * b)
-{
-    u64 i = 0;
-    while (a[i] != '\0' && a[i] == b[i]) {
-        ++i;
-    }
-    return a[i] == b[i];
-}
+static bool strings_equal(char const * a, char const * b);
 
 /// Fail (and return from this helper only) unless @p actual equals @p expected
 /// and @p returned is its length.
 static void
-expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char const * actual, s32 returned)
-{
-    u64 const length = string_length(expected);
-    if (!strings_equal(actual, expected) || returned != (s32) length) {
-        KTEST_FAIL("line %d: expected \"%s\" (%llu), got \"%s\" (%d)",
-                   line,
-                   expected,
-                   (unsigned long long) length,
-                   actual,
-                   returned);
-    }
-}
+expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char const * actual, s32 returned);
+
+static void capture_putc(char c, void * context);
 
 /// fmt_snprintf into a fresh buffer and compare the result with @p expected.
 #define EXPECT_FORMAT(expected, ...)                                                     \
@@ -156,20 +139,6 @@ KTEST(fmt, sprintf_terminates_its_output)
     s32 const returned = fmt_sprintf(buffer, "%s=%u", "pages", 12U);
     KTEST_EXPECT_EQ(returned, 8);
     KTEST_EXPECT_MEM_EQ(buffer, "pages=12", 9);
-}
-
-typedef struct {
-    char text[FMT_TEST_BUFFER];
-    u64 length;
-} capture_t;
-
-static void capture_putc(char c, void * context)
-{
-    capture_t * const capture = context;
-    if (capture->length < sizeof(capture->text) - 1) {
-        capture->text[capture->length] = c;
-    }
-    ++capture->length;
 }
 
 KTEST(fmt, fmt_to_sends_every_character_to_the_sink)
@@ -294,4 +263,45 @@ KTEST(fmt, width_for_characters_and_pointers)
     EXPECT_FORMAT("0x0000000000000000", "%p", (void *) 0);
     EXPECT_FORMAT("  0x0000000000001234", "%20p", (void *) 0x1234);
     EXPECT_FORMAT("0x0000000000001234  |", "%-20p|", (void *) 0x1234);
+}
+
+static u64 string_length(char const * text)
+{
+    u64 length = 0;
+    while (text[length] != '\0') {
+        ++length;
+    }
+    return length;
+}
+
+static bool strings_equal(char const * a, char const * b)
+{
+    u64 i = 0;
+    while (a[i] != '\0' && a[i] == b[i]) {
+        ++i;
+    }
+    return a[i] == b[i];
+}
+
+static void
+expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char const * actual, s32 returned)
+{
+    u64 const length = string_length(expected);
+    if (!strings_equal(actual, expected) || returned != (s32) length) {
+        KTEST_FAIL("line %d: expected \"%s\" (%llu), got \"%s\" (%d)",
+                   line,
+                   expected,
+                   (unsigned long long) length,
+                   actual,
+                   returned);
+    }
+}
+
+static void capture_putc(char c, void * context)
+{
+    capture_t * const capture = context;
+    if (capture->length < sizeof(capture->text) - 1) {
+        capture->text[capture->length] = c;
+    }
+    ++capture->length;
 }

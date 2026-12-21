@@ -59,12 +59,27 @@
 /// Frame index of the first allocatable frame (frame 256 = 1 MiB)
 #define PMM_MIN_ALLOC_FRAME (PMM_LOW_MEMORY_END / PAGE_SIZE)
 
+/// Mark all page-aligned frames within [base, base+length) as free.
+/// Frames below PMM_LOW_MEMORY_END or beyond PMM_COVERAGE are skipped.
 static void pmm_mark_range_free(phys_addr_t base, u64 length);
+
+/// Mark all page-aligned frames within [base, base+length) as used.
+/// Used to punch holes in usable regions for reserved areas.
 static void pmm_mark_range_used(phys_addr_t base, u64 length);
+
+/// Convert a physical address to a frame index
 static u64 phys_to_frame(phys_addr_t addr);
+
+/// Convert a frame index to a physical address
 static phys_addr_t frame_to_phys(u64 frame);
+
+/// Test whether a frame is free (bit == 1)
 static bool pmm_is_free(u8 const * bitmap, u64 frame);
+
+/// Mark a frame free (set bit to 1)
 static void pmm_mark_free(u8 * bitmap, u64 frame);
+
+/// Mark a frame used (clear bit to 0)
 static void pmm_mark_used(u8 * bitmap, u64 frame);
 
 /// Private PMM state allocated in .bss and zero-initialized.
@@ -190,8 +205,6 @@ void mm_pmm_get_stats(mm_pmm_stats_t * stats)
     stats->used_pages = g_pmm.total_pages - g_pmm.free_pages;
 }
 
-/// Mark all page-aligned frames within [base, base+length) as free.
-/// Frames below PMM_LOW_MEMORY_END or beyond PMM_COVERAGE are skipped.
 static void pmm_mark_range_free(phys_addr_t base, u64 length)
 {
     // Round base up to page boundary
@@ -221,8 +234,6 @@ static void pmm_mark_range_free(phys_addr_t base, u64 length)
     }
 }
 
-/// Mark all page-aligned frames within [base, base+length) as used.
-/// Used to punch holes in usable regions for reserved areas.
 static void pmm_mark_range_used(phys_addr_t base, u64 length)
 {
     u64 const frame_start = phys_to_frame(base);
@@ -236,31 +247,26 @@ static void pmm_mark_range_used(phys_addr_t base, u64 length)
     }
 }
 
-/// Convert a physical address to a frame index
 static __always_inline u64 phys_to_frame(phys_addr_t addr)
 {
     return addr / PAGE_SIZE;
 }
 
-/// Convert a frame index to a physical address
 static __always_inline phys_addr_t frame_to_phys(u64 frame)
 {
     return (phys_addr_t) (frame * PAGE_SIZE);
 }
 
-/// Test whether a frame is free (bit == 1)
 static __always_inline bool pmm_is_free(u8 const * bitmap, u64 frame)
 {
     return (bitmap[frame >> 3] & (1U << (frame & 7U))) != 0;
 }
 
-/// Mark a frame free (set bit to 1)
 static __always_inline void pmm_mark_free(u8 * bitmap, u64 frame)
 {
     bitmap[frame >> 3] |= (u8) (1U << (frame & 7U));
 }
 
-/// Mark a frame used (clear bit to 0)
 static __always_inline void pmm_mark_used(u8 * bitmap, u64 frame)
 {
     bitmap[frame >> 3] &= (u8) ~(1U << (frame & 7U));

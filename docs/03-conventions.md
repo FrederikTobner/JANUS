@@ -51,6 +51,13 @@ Within every `.c` file, the sections appear in the following order:
 3. `static` function definitions — the implementations of the helpers declared
    at the top.
 
+A helper's documentation comment sits on its forward declaration, not on its definition.
+
+This applies to test files too: `KTEST` cases count as public definitions, so helpers are
+declared above the first case and defined after the last one. A helper whose implementation
+differs per architecture (`#if`/`#elif` blocks) gets one forward declaration, and its variants
+go at the end of the file.
+
 ## Naming
 
 ### Type Suffixes

@@ -149,50 +149,6 @@ error_t kmalloc_init(u64 hhdm_offset)
     return JANUS_OK;
 }
 
-static u32 kmalloc_size_to_class(u32 size)
-{
-    for (u32 i = 0; i < KMALLOC_NUM_CLASSES; ++i) {
-        if (size <= g_class_sizes[i]) {
-            return i;
-        }
-    }
-    // Invalid class index
-    return KMALLOC_NUM_CLASSES;
-}
-
-static kmalloc_slab_t * kmalloc_grow(kmalloc_cache_t * cache)
-{
-    u32 const count = (u32) (KMALLOC_PAGE_USABLE / cache->object_size);
-    if (count == 0) {
-        return NULL; // object_size exceeds a single page; misconfigured size class
-    }
-
-    phys_addr_t phys_page = g_page_alloc();
-    if (phys_page == 0) {
-        return NULL; // Out of physical memory
-    }
-
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) (g_hhdm_offset + phys_page);
-
-    slab->magic = KMALLOC_SLAB_MAGIC;
-    slab->object_size = cache->object_size;
-    slab->phys_addr = phys_page;
-    slab->free_list = NULL;
-
-    u8 * const base = (u8 *) slab + KMALLOC_SLAB_HDR;
-    for (u32 i = 0; i < count; ++i) {
-        void * obj = base + ((u64) i * cache->object_size);
-        *(void **) obj = slab->free_list; // intrusive push to the free list
-        slab->free_list = obj;
-    }
-
-    slab->total_count = (u16) count;
-    slab->free_count = (u16) count;
-    kmalloc_partial_push(cache, slab);
-    g_stats.pages_in_use++;
-    return slab;
-}
-
 void * kmalloc(u64 size)
 {
     if (!g_initialized) {
@@ -347,4 +303,48 @@ static void kmalloc_partial_remove(kmalloc_cache_t * cache, kmalloc_slab_t * sla
     }
     slab->previous = NULL;
     slab->next = NULL;
+}
+
+static u32 kmalloc_size_to_class(u32 size)
+{
+    for (u32 i = 0; i < KMALLOC_NUM_CLASSES; ++i) {
+        if (size <= g_class_sizes[i]) {
+            return i;
+        }
+    }
+    // Invalid class index
+    return KMALLOC_NUM_CLASSES;
+}
+
+static kmalloc_slab_t * kmalloc_grow(kmalloc_cache_t * cache)
+{
+    u32 const count = (u32) (KMALLOC_PAGE_USABLE / cache->object_size);
+    if (count == 0) {
+        return NULL; // object_size exceeds a single page; misconfigured size class
+    }
+
+    phys_addr_t phys_page = g_page_alloc();
+    if (phys_page == 0) {
+        return NULL; // Out of physical memory
+    }
+
+    kmalloc_slab_t * slab = (kmalloc_slab_t *) (g_hhdm_offset + phys_page);
+
+    slab->magic = KMALLOC_SLAB_MAGIC;
+    slab->object_size = cache->object_size;
+    slab->phys_addr = phys_page;
+    slab->free_list = NULL;
+
+    u8 * const base = (u8 *) slab + KMALLOC_SLAB_HDR;
+    for (u32 i = 0; i < count; ++i) {
+        void * obj = base + ((u64) i * cache->object_size);
+        *(void **) obj = slab->free_list; // intrusive push to the free list
+        slab->free_list = obj;
+    }
+
+    slab->total_count = (u16) count;
+    slab->free_count = (u16) count;
+    kmalloc_partial_push(cache, slab);
+    g_stats.pages_in_use++;
+    return slab;
 }

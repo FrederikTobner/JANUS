@@ -44,6 +44,47 @@ struct psf2_header {
     uint32_t width;
 };
 
+static int psf_parse_v2(uint8_t const * data, size_t size, psf_font_t * font);
+
+static int psf_parse_v1(uint8_t const * data, size_t size, psf_font_t * font);
+
+int psf_parse(uint8_t const * data, size_t size, psf_font_t * font)
+{
+    if (!data || size < 4 || !font) {
+        fprintf(stderr, "Error: Invalid arguments\n");
+        return -1;
+    }
+
+    /* Initialize output */
+    memset(font, 0, sizeof(*font));
+
+    /* Check for PSF2 */
+    if (data[0] == PSF2_MAGIC0 && data[1] == PSF2_MAGIC1 && data[2] == PSF2_MAGIC2 && data[3] == PSF2_MAGIC3) {
+        return psf_parse_v2(data, size, font);
+    }
+
+    /* Check for PSF1 */
+    if (data[0] == PSF1_MAGIC0 && data[1] == PSF1_MAGIC1) {
+        return psf_parse_v1(data, size, font);
+    }
+
+    fprintf(stderr,
+            "Error: Unknown file format (magic: %02x %02x %02x %02x)\n",
+            data[0],
+            data[1],
+            size > 2 ? data[2] : 0,
+            size > 3 ? data[3] : 0);
+    return -1;
+}
+
+void psf_free(psf_font_t * font)
+{
+    if (font && font->glyphs) {
+        free(font->glyphs);
+        font->glyphs = NULL;
+    }
+}
+
 static int psf_parse_v2(uint8_t const * data, size_t size, psf_font_t * font)
 {
     if (size < sizeof(struct psf2_header)) {
@@ -104,41 +145,4 @@ static int psf_parse_v1(uint8_t const * data, size_t size, psf_font_t * font)
     }
     memcpy(font->glyphs, data + sizeof(struct psf1_header), data_size);
     return 0;
-}
-
-int psf_parse(uint8_t const * data, size_t size, psf_font_t * font)
-{
-    if (!data || size < 4 || !font) {
-        fprintf(stderr, "Error: Invalid arguments\n");
-        return -1;
-    }
-
-    /* Initialize output */
-    memset(font, 0, sizeof(*font));
-
-    /* Check for PSF2 */
-    if (data[0] == PSF2_MAGIC0 && data[1] == PSF2_MAGIC1 && data[2] == PSF2_MAGIC2 && data[3] == PSF2_MAGIC3) {
-        return psf_parse_v2(data, size, font);
-    }
-
-    /* Check for PSF1 */
-    if (data[0] == PSF1_MAGIC0 && data[1] == PSF1_MAGIC1) {
-        return psf_parse_v1(data, size, font);
-    }
-
-    fprintf(stderr,
-            "Error: Unknown file format (magic: %02x %02x %02x %02x)\n",
-            data[0],
-            data[1],
-            size > 2 ? data[2] : 0,
-            size > 3 ? data[3] : 0);
-    return -1;
-}
-
-void psf_free(psf_font_t * font)
-{
-    if (font && font->glyphs) {
-        free(font->glyphs);
-        font->glyphs = NULL;
-    }
 }

@@ -26,26 +26,20 @@
 
 #define MEM_TEST_SIZE 32
 
-/// The pattern byte stored at index @p i.
-static u8 pattern(u64 i)
-{
-    return (u8) ((i * 7U) + 1U);
-}
+/// Large enough that GCC and Clang copy it with a memcpy call instead of inline moves.
+typedef struct {
+    u64 words[32];
+} mem_test_block_t;
 
-static void fill_pattern(u8 * buffer, u64 size)
-{
-    for (u64 i = 0; i < size; ++i) {
-        buffer[i] = pattern(i);
-    }
-}
+/// The pattern byte stored at index @p i.
+static u8 pattern(u64 i);
+
+static void fill_pattern(u8 * buffer, u64 size);
 
 /// memcmp, called through a function: the check macros evaluate their operand
 /// behind a comma operator, and clang-tidy (bugprone-suspicious-string-compare)
 /// reports a memcmp result used there.
-static int compare(void const * a, void const * b, size_t n)
-{
-    return memcmp(a, b, n);
-}
+static int compare(void const * a, void const * b, size_t n);
 
 KTEST(mem, set_fills_exactly_n_bytes)
 {
@@ -156,11 +150,6 @@ KTEST(mem, compare_treats_bytes_as_unsigned)
     KTEST_EXPECT_EQ(compare(below, above, 1), -1);
 }
 
-/// Large enough that GCC and Clang copy it with a memcpy call instead of inline moves.
-typedef struct {
-    u64 words[32];
-} mem_test_block_t;
-
 // No explicit call here: the compiler itself emits memset for the zeroed local
 // array and memcpy for the struct copy (Clang even at -O0). The case proves that
 // these calls link in every kernel image and do the right thing.
@@ -175,4 +164,21 @@ KTEST(mem, compiler_generated_calls_work)
     fill_pattern((u8 *) &source, sizeof(source));
     mem_test_block_t const copy = source;
     KTEST_EXPECT_MEM_EQ(&copy, &source, sizeof(source));
+}
+
+static u8 pattern(u64 i)
+{
+    return (u8) ((i * 7U) + 1U);
+}
+
+static void fill_pattern(u8 * buffer, u64 size)
+{
+    for (u64 i = 0; i < size; ++i) {
+        buffer[i] = pattern(i);
+    }
+}
+
+static int compare(void const * a, void const * b, size_t n)
+{
+    return memcmp(a, b, n);
 }

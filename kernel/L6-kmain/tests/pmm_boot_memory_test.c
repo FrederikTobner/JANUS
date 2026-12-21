@@ -36,25 +36,7 @@ static phys_addr_t g_rejected[PMM_BOOT_TEST_MAX_REJECTED];
 
 /// Whether the page at @p page may be handed out: it lies entirely inside a
 /// usable region, overlaps no other region, and is not part of the kernel image.
-static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page)
-{
-    phys_addr_t const end = page + PMM_BOOT_TEST_PAGE_SIZE;
-    if (page < boot->kernel_phys_end && end > boot->kernel_phys_base) {
-        return false;
-    }
-
-    bool inside_usable = false;
-    for (u32 i = 0; i < boot->memmap.count; ++i) {
-        mem_region_t const * region = &boot->memmap.entries[i];
-        phys_addr_t const region_end = region->base + region->length;
-        if (region->type == MEM_REGION_USABLE) {
-            inside_usable = inside_usable || (page >= region->base && end <= region_end);
-        } else if (page < region_end && end > region->base) {
-            return false; // any other region (e.g. the bootloader's stack and page tables)
-        }
-    }
-    return inside_usable;
-}
+static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page);
 
 // Allocates until the PMM runs out. A page is checked before it is written: if
 // the PMM hands out memory that is still in use, writing to it could destroy the
@@ -109,4 +91,24 @@ KTEST(pmm_boot, every_page_handed_out_is_free_memory)
                    (unsigned long long) g_rejected[0]);
     }
     KTEST_EXPECT_EQ(allocated, before.free_pages); // ran out exactly when the stats said
+}
+
+static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page)
+{
+    phys_addr_t const end = page + PMM_BOOT_TEST_PAGE_SIZE;
+    if (page < boot->kernel_phys_end && end > boot->kernel_phys_base) {
+        return false;
+    }
+
+    bool inside_usable = false;
+    for (u32 i = 0; i < boot->memmap.count; ++i) {
+        mem_region_t const * region = &boot->memmap.entries[i];
+        phys_addr_t const region_end = region->base + region->length;
+        if (region->type == MEM_REGION_USABLE) {
+            inside_usable = inside_usable || (page >= region->base && end <= region_end);
+        } else if (page < region_end && end > region->base) {
+            return false; // any other region (e.g. the bootloader's stack and page tables)
+        }
+    }
+    return inside_usable;
 }

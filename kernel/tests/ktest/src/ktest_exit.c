@@ -29,6 +29,26 @@
 #define KTEST_EXIT_STATUS_PASS 33
 #define KTEST_EXIT_STATUS_FAIL 35
 
+/// @brief Ask QEMU to exit with @p status through this architecture's exit device.
+///
+/// Returns if there is no exit device: no such device on this architecture,
+/// QEMU started without it, or not running under QEMU.
+static void ktest_qemu_exit(u32 status);
+
+__noreturn void ktest_exit(bool passed)
+{
+    ktest_qemu_exit(passed ? KTEST_EXIT_STATUS_PASS : KTEST_EXIT_STATUS_FAIL);
+
+    // Still running: QEMU was started without the exit device (x86), or this is
+    // not QEMU. Stop here; the verdict line is already on the serial port.
+#if ASM_CAP_IDLE_WAIT_INTERRUPT && ASM_CAP_LOCAL_IRQ_CONTROL
+    asm_cpu_halt_forever();
+#else
+    for (;;) {
+    }
+#endif
+}
+
 #if ASM_CAP_PORT_IO
 
 // x86: -device isa-debug-exit,iobase=0xf4,iosize=0x04. QEMU exits with
@@ -64,17 +84,3 @@ static void ktest_qemu_exit(u32 status)
 }
 
 #endif
-
-__noreturn void ktest_exit(bool passed)
-{
-    ktest_qemu_exit(passed ? KTEST_EXIT_STATUS_PASS : KTEST_EXIT_STATUS_FAIL);
-
-    // Still running: QEMU was started without the exit device (x86), or this is
-    // not QEMU. Stop here; the verdict line is already on the serial port.
-#if ASM_CAP_IDLE_WAIT_INTERRUPT && ASM_CAP_LOCAL_IRQ_CONTROL
-    asm_cpu_halt_forever();
-#else
-    for (;;) {
-    }
-#endif
-}
