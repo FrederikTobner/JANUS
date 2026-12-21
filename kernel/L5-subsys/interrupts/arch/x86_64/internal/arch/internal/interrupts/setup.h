@@ -27,10 +27,10 @@
 
 /// @brief Build and load the kernel GDT (Global Descriptor Table) and TSS (Task State Segment).
 ///        Also wires IST1 (Interrupt Stack Table entry 1) to the dedicated #DF (Double Fault) stack.
-void gdt_install(void);
+void arch_gdt_install(void);
 
 /// @brief Populate all 256 IDT (Interrupt Descriptor Table) gates from the stub table and load it via LIDT.
-void idt_install(void);
+void arch_idt_install(void);
 
 /// @brief Common C dispatch for every ISR (Interrupt Service Routine) stub.
 ///

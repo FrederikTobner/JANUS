@@ -95,7 +95,7 @@ static __always_inline void framebuffer_init(framebuffer_state_t * state, displa
 /// @param c           Character to draw.
 /// @param foreground  Foreground color index (0–15).
 /// @param background  Background color index (0–15).
-void framebuffer_draw_char(
+void arch_framebuffer_draw_char(
     framebuffer_state_t const * state, u16 column, u16 row, char c, u8 foreground, u8 background);
 
 #endif /* ARCH_SHARED_DRIVERS_FRAMEBUFFER_H */

@@ -23,5 +23,5 @@
 
 __cold console_ops_t const * arch_console_probe(display_info_t const * cfg)
 {
-    return (cfg->mode == DISPLAY_MODE_FRAMEBUFFER) ? fb_console_init(cfg) : NULL;
+    return (cfg->mode == DISPLAY_MODE_FRAMEBUFFER) ? arch_fb_console_init(cfg) : NULL;
 }

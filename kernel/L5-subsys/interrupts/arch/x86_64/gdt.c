@@ -61,7 +61,7 @@ static void gdt_set_segment(gdt_entry_t * entry, u8 access, u8 flags);
 /// @param limit  Segment limit for the TSS (typically sizeof(tss_t) - 1).
 static void gdt_set_tss(gdt_entry_t * lo, gdt_entry_t * hi, u64 base, u32 limit);
 
-__cold void gdt_install(void)
+__cold void arch_gdt_install(void)
 {
     // g_tss and g_gdt are static (.bss) and therefore already zero-initialised by the C runtime.
     // Only the fields that deviate from zero need setting.

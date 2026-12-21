@@ -33,6 +33,6 @@
 /// re-registers the putc callback to include any newly available outputs.
 ///
 /// @param boot_context  Pointer to the boot context.
-void output_sink_init(boot_context_t const * boot_context);
+void kmain_output_sink_init(boot_context_t const * boot_context);
 
 #endif /* KMAIN_OUTPUT_SINK_H */

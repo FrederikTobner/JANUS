@@ -59,7 +59,7 @@ static boot_context_t g_boot_context;
 /// - Stack is configured
 /// - CPU is in 64-bit long mode (x86_64) or EL1 (aarch64)
 /// - Interrupts are disabled
-/// - For Multiboot2: boot info has been stashed via multiboot2_stash_bootinfo
+/// - For Multiboot2: boot info has been stashed via boot_multiboot2_stash_bootinfo
 ///
 /// Populates g_boot_context via boot_init, then passes the slices of it to
 /// each subsystem initializer.
@@ -69,7 +69,7 @@ __noreturn void kernel_main(void)
     if (boot_init(boot_context) != JANUS_OK) {
         kpanic("boot_init failed — cannot continue");
     }
-    output_sink_init(boot_context);
+    kmain_output_sink_init(boot_context);
     kprintf("%s\nVersion: %s\n\n", JANUS_HELLO_MESSAGE, JANUS_VERSION_STRING);
 
     if (interrupts_init() != JANUS_OK) {

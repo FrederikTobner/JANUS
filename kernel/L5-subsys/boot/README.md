@@ -8,7 +8,7 @@ implementations.
 | Protocol   | Supported Architectures | Entry point setup                                              |
 |------------|-------------------------|----------------------------------------------------------------|
 | Limine     | x86_64, aarch64         | Assembly calls `kernel_main` directly                          |
-| Multiboot2 | x86_64                  | Assembly calls `multiboot2_stash_bootinfo`, then `kernel_main` |
+| Multiboot2 | x86_64                  | Assembly calls `boot_multiboot2_stash_bootinfo`, then `kernel_main` |
 
 ## Responsibilities
 

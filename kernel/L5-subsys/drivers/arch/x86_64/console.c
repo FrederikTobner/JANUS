@@ -26,9 +26,9 @@ __cold console_ops_t const * arch_console_probe(display_info_t const * cfg)
 {
     switch (cfg->mode) {
     case DISPLAY_MODE_VGA_TEXT:
-        return vga_console_init(cfg);
+        return arch_vga_console_init(cfg);
     case DISPLAY_MODE_FRAMEBUFFER:
-        return fb_console_init(cfg);
+        return arch_fb_console_init(cfg);
     default:
         return NULL;
     }

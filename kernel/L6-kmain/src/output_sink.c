@@ -33,7 +33,7 @@ static __cold bool init_serial(boot_context_t const * boot_context);
 static __cold bool init_console(boot_context_t const * boot_context, bool serial_available);
 static void output_sink_putc(char c);
 
-__cold void output_sink_init(boot_context_t const * boot_context)
+__cold void kmain_output_sink_init(boot_context_t const * boot_context)
 {
     bool serial_available = init_serial(boot_context);
     bool console_available = init_console(boot_context, serial_available);
@@ -47,11 +47,6 @@ __cold void output_sink_init(boot_context_t const * boot_context)
 
 static __cold bool init_serial(boot_context_t const * boot_context)
 {
-    if (g_serial_active) {
-        // Already initialized by output_sink_init_early() — skip re-init to
-        // avoid resetting driver state (e.g. the AArch64 MMU pool index).
-        return true;
-    }
     if (drivers_serial_init(
             boot_context->hhdm_offset, boot_context->kernel_phys_base, boot_context->kernel_virt_base) != JANUS_OK) {
         return false;

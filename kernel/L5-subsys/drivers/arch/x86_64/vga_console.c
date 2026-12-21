@@ -38,7 +38,7 @@ static console_ops_t const vga_console_backend = {
     vga_get_size,
 };
 
-__cold console_ops_t const * vga_console_init(__unused display_info_t const * cfg)
+__cold console_ops_t const * arch_vga_console_init(__unused display_info_t const * cfg)
 {
     g_vga = (u16 volatile *) VGA_BUFFER_PHYS;
     return &vga_console_backend;

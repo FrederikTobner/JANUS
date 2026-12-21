@@ -26,7 +26,7 @@
 #include <kio/die.h>
 
 /// The exception vector table, defined in vector_table.S (2 KiB aligned).
-extern u8 janus_vector_table[];
+extern u8 arch_vector_table[];
 
 #define EXCEPTION_STACK_SIZE 16384
 
@@ -39,14 +39,14 @@ extern u8 janus_vector_table[];
 /// It also survives a corrupted user stack (SP_EL0), the aarch64 analog of the x86 IST #DF stack.
 static u8 g_exception_stack[EXCEPTION_STACK_SIZE] __aligned(16);
 
-__cold error_t exceptions_install(void)
+__cold error_t arch_exceptions_install(void)
 {
     // Ensure we are currently running on the normal execution stack (SP_EL0) before setting up the exception stack.
     if (!asm_exception_stack_inactive()) {
-        kpanic("exceptions_install: expected EL1t (SP_EL0 active), but SPSel indicates SP_EL1 is current");
+        kpanic("arch_exceptions_install: expected EL1t (SP_EL0 active), but SPSel indicates SP_EL1 is current");
     }
 
     asm_set_exception_stack(g_exception_stack + sizeof(g_exception_stack));
-    asm_load_interrupt_vectors(janus_vector_table);
+    asm_load_interrupt_vectors(arch_vector_table);
     return JANUS_OK;
 }

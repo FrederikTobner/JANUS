@@ -32,7 +32,7 @@
 #include <arch/internal/interrupts/frame.h>
 
 .extern interrupts_dispatch
-.global janus_vector_table
+.global arch_vector_table
 
 .section .text
 
@@ -52,7 +52,7 @@
 
 // VBAR_EL1 requires the table base to be 2 KiB aligned.
 .balign 0x800
-janus_vector_table:
+arch_vector_table:
     VECTOR_ENTRY 0    // Current EL, SP0,  Synchronous <- real faults land here (kernel runs EL1t)
     VECTOR_ENTRY 1    // Current EL, SP0,  IRQ
     VECTOR_ENTRY 2    // Current EL, SP0,  FIQ

@@ -29,7 +29,7 @@
 /// @brief Install the EL1 exception vector table (writes VBAR_EL1).
 ///
 /// @return JANUS_OK (cannot fail in v1: the table is a static symbol).
-error_t exceptions_install(void);
+error_t arch_exceptions_install(void);
 
 /// @brief Common C dispatch for every vector entry; reports state and panics.
 ///

@@ -41,7 +41,7 @@
 #include <janus/types.h>
 #include <janus/va_arg.h>
 
-/// Output callback type for fmt_to and vfmt_to
+/// Output callback type for fmt_to and fmt_vformat_to
 typedef void (*fmt_putc_fn)(char c, void * context);
 
 /// @brief Formatted output to an arbitrary sink.
@@ -58,7 +58,7 @@ s32 fmt_to(fmt_putc_fn putc, void * context, char const * format, ...) __attribu
 /// @param format Format string
 /// @param ap va_list
 /// @return Number of characters written
-s32 vfmt_to(fmt_putc_fn putc, void * context, char const * format, va_list ap);
+s32 fmt_vformat_to(fmt_putc_fn putc, void * context, char const * format, va_list ap);
 
 /// @brief Printf-style formatted output to a buffer (with size limit).
 /// @param out_buffer Output buffer

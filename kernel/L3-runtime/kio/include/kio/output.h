@@ -20,19 +20,18 @@
 /// @file output.h
 /// @brief Kernel I/O — formatted output and fatal error handling.
 ///
-/// kio is a core-layer service that provides kprintf(), vkprintf(), and
-/// kpanic() to any kernel module that needs them. It is deliberately
-/// decoupled from the hardware drivers: output is funnelled through a
-/// single registered putc callback (kio_register_putc()). The callback
-/// is installed once by output_sink_init_early() / output_sink_init() in kmain.
+/// kio is a runtime-layer (L3) module that provides kprintf(), vkprintf(),
+/// and kpanic() to every layer above it. It is deliberately decoupled from
+/// the hardware drivers: output is funnelled through a single registered
+/// putc callback (kio_register_putc()), which kmain installs in
+/// kmain_output_sink_init().
 ///
 /// Before the callback is registered:
 ///   - kprintf / vkprintf are silent no-ops.
 ///   - kpanic prints nothing but still halts the CPU.
 ///
-/// Dependency layer (core → lib only):
-///   kio depends on:  fmt (formatting)
-///   kio must NOT depend on: subsystems (boot, drivers, mm, …)
+/// Dependencies: fmt (formatting) and the asm layer only; never services,
+/// subsystems (boot, drivers, mm, …) or kmain.
 #include <asm/cpu.h>
 #include <janus/attributes.h>
 #include <janus/types.h>
@@ -43,9 +42,8 @@ typedef void (*kio_putc_fn)(char c);
 
 /// @brief Register the kernel output callback.
 ///
-/// Called once by output_sink_init_early() before the first kprintf/kpanic.
-/// Subsequent calls replace the callback (e.g. upgrading from serial-only
-/// to serial + TTY).
+/// Called by kmain_output_sink_init() once serial and console are set up.
+/// A later call replaces the callback.
 ///
 /// @param fn Output function pointer.
 void kio_register_putc(kio_putc_fn fn);

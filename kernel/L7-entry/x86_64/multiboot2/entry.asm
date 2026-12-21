@@ -20,7 +20,7 @@
 ; Page table setup lives in paging.asm for readability.
 
 global _start_multiboot2
-extern multiboot2_stash_bootinfo
+extern boot_multiboot2_stash_bootinfo
 extern kernel_main
 extern gdt64_pointer
 extern setup_page_tables            ; paging.asm
@@ -112,7 +112,7 @@ long_mode_start:
 
     ; RSP already set, RDI/RSI have magic/info from 32-bit setup
     ; Stash bootinfo for later use by boot_init in kernel_main
-    call multiboot2_stash_bootinfo
+    call boot_multiboot2_stash_bootinfo
 
     ; Enter kernel
     call kernel_main

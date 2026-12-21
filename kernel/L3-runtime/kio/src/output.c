@@ -48,7 +48,7 @@ s32 kprintf(char const * fmtstr, ...)
     }
     va_list ap;
     va_start(ap, fmtstr);
-    s32 const ret = vfmt_to(kio_fmt_putc, NULL, fmtstr, ap);
+    s32 const ret = fmt_vformat_to(kio_fmt_putc, NULL, fmtstr, ap);
     va_end(ap);
     return ret;
 }
@@ -58,7 +58,7 @@ s32 vkprintf(char const * fmtstr, va_list args)
     if (g_putc == NULL) {
         return 0;
     }
-    return vfmt_to(kio_fmt_putc, NULL, fmtstr, args);
+    return fmt_vformat_to(kio_fmt_putc, NULL, fmtstr, args);
 }
 
 static void kio_fmt_putc(char c, __unused void * ctx)

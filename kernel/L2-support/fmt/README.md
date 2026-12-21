@@ -5,7 +5,7 @@ supply a character-output callback; the library handles all format logic.
 
 | Function | Output |
 | --- | --- |
-| `fmt_to` / `vfmt_to` | any sink: a `putc`-style callback plus context (kio's `kprintf` uses this) |
+| `fmt_to` / `fmt_vformat_to` | any sink: a `putc`-style callback plus context (kio's `kprintf` uses this) |
 | `fmt_snprintf` | a buffer of given size, always NUL-terminated; returns the full length |
 | `fmt_sprintf` | a buffer without size limit |
 

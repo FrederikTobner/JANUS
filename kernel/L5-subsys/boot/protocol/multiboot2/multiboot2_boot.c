@@ -21,7 +21,7 @@
 /// context. Called from kernel_main via the common boot_init() symbol.
 ///
 /// Multiboot2 passes magic/info via CPU registers (EAX/EBX). These are
-/// stashed by assembly (multiboot2_stash_bootinfo) before kernel_main
+/// stashed by assembly (boot_multiboot2_stash_bootinfo) before kernel_main
 /// runs. boot_init reads from the stashed values.
 
 #include "multiboot2_protocol.h"
@@ -33,7 +33,7 @@
 /// (symbol is named kernel_end in the multiboot2 linker, not kernel_phys_end)
 extern char kernel_end[];
 
-/// Protocol-private stash — written by assembly via multiboot2_stash_bootinfo,
+/// Protocol-private stash — written by assembly via boot_multiboot2_stash_bootinfo,
 /// read by boot_init. Correctness relies on write-before-read ordering,
 /// not on .bss being zeroed.
 static u32 g_mb2_magic;
@@ -64,7 +64,7 @@ static __cold void parse_mmap_tag(boot_context_t * boot_context, multiboot_tag_m
 ///
 /// @param magic Value from EAX at boot (should be MULTIBOOT2_BOOTLOADER_MAGIC)
 /// @param info  Pointer to the Multiboot2 information structure
-void multiboot2_stash_bootinfo(u32 magic, void const * info)
+void boot_multiboot2_stash_bootinfo(u32 magic, void const * info)
 {
     g_mb2_magic = magic;
     g_mb2_info = info;
@@ -73,16 +73,16 @@ void multiboot2_stash_bootinfo(u32 magic, void const * info)
 /// @brief Initialize the boot context from Multiboot2 info
 ///
 /// Parses the magic number and info pointer stashed by assembly; see
-/// multiboot2_parse_info().
+/// boot_multiboot2_parse_info().
 ///
 /// @param boot_context Boot context to populate
 /// @return 0 on success, non-zero on failure
 __cold error_t boot_init(boot_context_t * boot_context)
 {
-    return multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
+    return boot_multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
 }
 
-__cold error_t multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info)
+__cold error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info)
 {
     if (UNLIKELY(magic != MULTIBOOT2_BOOTLOADER_MAGIC)) {
         return JANUS_ENODEV; // Magic number mismatch - not booted by a Multiboot2-compliant bootloader

@@ -39,7 +39,7 @@ static idt_ptr_t g_idtr;
 /// @param ist      IST index: 0 = disabled, 1–7 = use tss.ist[index - 1].
 static void idt_set_gate(u8 vec, u64 handler, u8 type, u8 ist);
 
-__cold void idt_install(void)
+__cold void arch_idt_install(void)
 {
     for (u32 v = 0; v < IDT_ENTRIES; ++v) {
         u8 ist = (u8) ((v == VEC_DOUBLE_FAULT) ? IDT_IST_DOUBLE_FAULT : 0);

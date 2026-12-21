@@ -71,14 +71,26 @@ typedef uint64_t virt_addr_t;  // virtual address
 
 ### Function Prefixes
 
-Every function is prefixed with the abbreviation of its owning module, making the origin of a call immediately apparent at every use site:
+Every global (non-`static`) function is prefixed with the abbreviation of its owning module, making the origin of a call immediately apparent at every use site.
+`static` helpers are only visible inside their file and need no prefix.
 
 ```c
-mm_pmm_init(...)              // memory management — PMM
-drivers_serial_putc(...)      // Generic serial driver, putc function
-arch_serial_write(...)        // Arch specific serial driver write implementation
-mmu_map_mmio(...)             // page_tables — MMU
+mm_pmm_init(...)                    // memory management — PMM
+drivers_serial_putc(...)            // Generic serial driver, putc function
+arch_serial_write(...)              // Arch specific serial driver write implementation
+boot_multiboot2_parse_info(...)     // boot protocol library boot_multiboot2
+fmt_to(...), fmt_vformat_to(...)    // fmt; the va_list variant also carries the prefix
 ```
+
+- **Arch-specific code** (in a module's `arch/` folder) uses `arch_<component>_<action>`, e.g. `arch_serial_write`, `arch_gdt_install`, `arch_fb_console_init`.
+- **A library that is part of a module** uses its own name as the prefix, e.g. `boot_multiboot2_` for the Multiboot2 protocol library of `boot`.
+
+The following names are exempt, because they are idiomatic or required by the compiler:
+
+- `kmalloc`, `kfree`, `kcalloc`, `krealloc` (heap) and `kprintf`, `vkprintf`, `kpanic_impl` (kernel output and panic, behind the `kpanic()` macro), following the kernel-wide `k` convention;
+- `memset`, `memcpy`, `memmove`, `memcmp`, which the compiler may call implicitly;
+- `kernel_main`, the entry point called from assembly, and the `_start*` entry symbols in `L7-entry` that the linker scripts name;
+- `mmu_*` in the `page_tables` module.
 
 ### File Naming
 

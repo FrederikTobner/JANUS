@@ -18,7 +18,7 @@
 /// @brief ktest cases for the Multiboot2 information parser.
 ///
 /// Each case builds a Multiboot2 information structure in a static buffer and
-/// hands it to multiboot2_parse_info(). Linked only into the Multiboot2 kernel
+/// hands it to boot_multiboot2_parse_info(). Linked only into the Multiboot2 kernel
 /// image (see this protocol's CMakeLists.txt).
 
 #include "multiboot2_protocol.h"
@@ -102,12 +102,12 @@ KTEST(multiboot2, wrong_magic_is_rejected)
 {
     mb2_builder_t builder = mb2_begin();
     void const * const info = mb2_end(&builder);
-    KTEST_EXPECT_EQ(multiboot2_parse_info(&g_context, 0x12345678U, info), JANUS_ENODEV);
+    KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, 0x12345678U, info), JANUS_ENODEV);
 }
 
 KTEST(multiboot2, null_info_is_rejected)
 {
-    KTEST_EXPECT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, NULL), JANUS_EINVAL);
+    KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, NULL), JANUS_EINVAL);
 }
 
 KTEST(multiboot2, truncated_info_is_rejected)
@@ -115,7 +115,7 @@ KTEST(multiboot2, truncated_info_is_rejected)
     mb2_builder_t builder = mb2_begin();
     void const * const info = mb2_end(&builder);
     ((multiboot_info_t *) g_buffer)->total_size = 4; // smaller than the header itself
-    KTEST_EXPECT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_EINVAL);
+    KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_EINVAL);
 }
 
 KTEST(multiboot2, minimal_info_resets_the_context)
@@ -124,7 +124,7 @@ KTEST(multiboot2, minimal_info_resets_the_context)
     void const * const info = mb2_end(&builder);
     poison_context();
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.protocol, BOOT_PROTOCOL_MULTIBOOT2);
     KTEST_EXPECT_EQ(g_context.hhdm_offset, 0);
     KTEST_EXPECT_EQ(g_context.kernel_phys_base, 0);
@@ -158,7 +158,7 @@ KTEST(multiboot2, memory_map_types_are_translated)
     mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, count);
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_ASSERT_EQ(g_context.memmap.count, count);
     for (u32 i = 0; i < count; ++i) {
         KTEST_EXPECT_EQ(g_context.memmap.entries[i].base, entries[i].addr);
@@ -179,7 +179,7 @@ KTEST(multiboot2, memory_map_steps_by_entry_size)
     mb2_mmap(&builder, 32, entries, 2);
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_ASSERT_EQ(g_context.memmap.count, 2U);
     KTEST_EXPECT_EQ(g_context.memmap.entries[1].base, 0x200000);
     KTEST_EXPECT_EQ(g_context.memmap.entries[1].type, MEM_REGION_RESERVED);
@@ -193,7 +193,7 @@ KTEST(multiboot2, memory_map_with_too_small_entries_is_ignored)
     mb2_mmap(&builder, 16, entries, 1); // smaller than an entry
     void const * const info = mb2_end(&builder);
 
-    KTEST_EXPECT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, 0U);
 }
 
@@ -211,7 +211,7 @@ KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
     mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, BOOT_MEMMAP_MAX_ENTRIES + 1);
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, (u32) BOOT_MEMMAP_MAX_ENTRIES);
     KTEST_EXPECT_EQ(g_context.memmap.entries[BOOT_MEMMAP_MAX_ENTRIES - 1].base,
                     (u64) (BOOT_MEMMAP_MAX_ENTRIES - 1) * 0x1000);
@@ -233,7 +233,7 @@ KTEST(multiboot2, rgb_framebuffer_is_reported)
     fb->blue_field_position = 0;
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_ASSERT_EQ(g_context.display.mode, DISPLAY_MODE_FRAMEBUFFER);
     KTEST_EXPECT_EQ(g_context.display.framebuffer, (void *) 0xFD000000ULL);
     KTEST_EXPECT_EQ(g_context.display.width, 1024);
@@ -253,7 +253,7 @@ KTEST(multiboot2, ega_text_framebuffer_reports_vga_text)
     fb->fb_type = MULTIBOOT2_FRAMEBUFFER_TYPE_EGA_TEXT;
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.display.mode, DISPLAY_MODE_VGA_TEXT);
 }
 
@@ -266,7 +266,7 @@ KTEST(multiboot2, unknown_tags_are_skipped)
     mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, 1);
     void const * const info = mb2_end(&builder);
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, 1U);
 }
 
@@ -278,7 +278,7 @@ KTEST(multiboot2, tag_smaller_than_its_header_is_rejected)
     void const * const info = mb2_end(&builder);
     tag->size = 4;
 
-    KTEST_EXPECT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_EINVAL);
+    KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_EINVAL);
 }
 
 KTEST(multiboot2, missing_end_tag_stops_at_total_size)
@@ -292,6 +292,6 @@ KTEST(multiboot2, missing_end_tag_stops_at_total_size)
     mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, 1);
     ((multiboot_info_t *) g_buffer)->total_size = total_size;
 
-    KTEST_ASSERT_EQ(multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, g_buffer), JANUS_OK);
+    KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, g_buffer), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, 1U);
 }

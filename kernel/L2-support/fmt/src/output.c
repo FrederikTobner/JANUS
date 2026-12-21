@@ -71,7 +71,7 @@ typedef struct {
     u64 max;
 } buffer_ctx_t;
 
-/// @brief Core of fmt_to()/vfmt_to(): parse @p format and emit the result.
+/// @brief Core of fmt_to()/fmt_vformat_to(): parse @p format and emit the result.
 /// @param putc Output callback
 /// @param context Opaque context passed to putc
 /// @param format Format string (printf-style)
@@ -155,7 +155,7 @@ s32 fmt_to(fmt_putc_fn putc, void * context, char const * format, ...)
     return ret;
 }
 
-s32 vfmt_to(fmt_putc_fn putc, void * context, char const * format, va_list ap)
+s32 fmt_vformat_to(fmt_putc_fn putc, void * context, char const * format, va_list ap)
 {
     return vfmt_impl(putc, context, format, ap);
 }

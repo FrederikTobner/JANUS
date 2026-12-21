@@ -30,7 +30,7 @@
 __cold error_t arch_interrupts_init(void)
 {
     // GDT, TSS and IST must exist before the IDT references IST1 for #DF.
-    gdt_install();
-    idt_install();
+    arch_gdt_install();
+    arch_idt_install();
     return JANUS_OK;
 }

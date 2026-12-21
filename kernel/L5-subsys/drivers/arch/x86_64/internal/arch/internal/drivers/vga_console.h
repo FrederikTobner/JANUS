@@ -20,7 +20,7 @@
 /// @file arch/internal/drivers/vga_console.h
 /// @brief VGA text-mode console backend (x86_64 internal).
 ///
-/// Declares vga_console_init(), used by arch_console_probe() when the
+/// Declares arch_vga_console_init(), used by arch_console_probe() when the
 /// bootloader reports DISPLAY_MODE_VGA_TEXT.
 
 #include <arch/drivers/console.h>
@@ -30,6 +30,6 @@
 ///
 /// @param cfg  Display configuration (mode == DISPLAY_MODE_VGA_TEXT).
 /// @return Pointer to the VGA console's console_ops_t.
-console_ops_t const * vga_console_init(display_info_t const * cfg);
+console_ops_t const * arch_vga_console_init(display_info_t const * cfg);
 
 #endif /* X86_64_INTERNAL_DRIVERS_VGA_CONSOLE_H */

@@ -188,6 +188,6 @@ static __always_inline __pure bool multiboot_is_end_tag(multiboot_tag_t * tag)
 /// @param info         Multiboot2 information structure
 /// @return JANUS_OK on success, JANUS_ENODEV for a wrong magic value,
 ///         JANUS_EINVAL for a NULL or malformed info structure
-error_t multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info);
+error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info);
 
 #endif /* JANUS_MULTIBOOT2_PROTOCOL_H */

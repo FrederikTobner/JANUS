@@ -28,5 +28,5 @@
 /// interrupts and exceptions appropriately.
 __cold error_t arch_interrupts_init(void)
 {
-    return exceptions_install();
+    return arch_exceptions_install();
 }

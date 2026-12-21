@@ -18,7 +18,7 @@
 /// @brief Framebuffer text-console backend implementation.
 ///
 /// Implements the console_ops_t interface for a linear RGB framebuffer.
-/// Character drawing is delegated to framebuffer_draw_char(); scroll and
+/// Character drawing is delegated to arch_framebuffer_draw_char(); scroll and
 /// clear are implemented with gfx_surface_scroll / gfx_surface_fill_rect.
 
 #include <arch/drivers/console.h>
@@ -43,7 +43,7 @@ static console_ops_t const fb_console_backend = {
     fb_get_size,
 };
 
-__cold console_ops_t const * fb_console_init(display_info_t const * cfg)
+__cold console_ops_t const * arch_fb_console_init(display_info_t const * cfg)
 {
     framebuffer_init(&g_fb, cfg);
     return &fb_console_backend;
@@ -51,7 +51,7 @@ __cold console_ops_t const * fb_console_init(display_info_t const * cfg)
 
 static void fb_put_cell(u16 x, u16 y, char c, u8 fg, u8 bg)
 {
-    framebuffer_draw_char(&g_fb, x, y, c, fg, bg);
+    arch_framebuffer_draw_char(&g_fb, x, y, c, fg, bg);
 }
 
 static void fb_scroll(__unused u8 fg, u8 bg)
