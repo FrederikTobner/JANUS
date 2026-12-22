@@ -44,7 +44,7 @@ struct gfx_surface {
 /// @brief Initialize a caller-owned surface.
 ///
 /// No allocation; no singleton. The caller provides the storage.
-/// Narrowing from struct display_info'surface u64 geometry to u32 happens here —
+/// Narrowing from struct display_info's u64 geometry to u32 happens here —
 /// casts are explicit to satisfy -Wconversion.
 ///
 /// @param surface        Surface to initialize.
