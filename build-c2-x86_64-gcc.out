@@ -1,8 +1,0 @@
-[0/2] Re-checking globbed directories...
-[1/5] Building C object kernel/L5-subsys/boot/protocol/multiboot2/CMakeFiles/boot_multiboot2.dir/multiboot2_boot.c.obj
-[2/5] Linking C static library kernel/L5-subsys/boot/protocol/multiboot2/libboot_multiboot2.a
-[3/5] Building C object kernel/L5-subsys/boot/protocol/multiboot2/CMakeFiles/boot_multiboot2_ktests.dir/tests/multiboot2_test.c.obj
-[4/5] Linking C executable kernel-multiboot2.elf
-/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: warning: kernel/L7-entry/x86_64/CMakeFiles/_start_multiboot2.dir/multiboot2/paging.asm.obj: missing .note.GNU-stack section implies executable stack
-/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
--- ktest: kernel-multiboot2.elf contains all 85 registered cases
