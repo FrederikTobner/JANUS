@@ -129,7 +129,7 @@ struct multiboot_tag_framebuffer {
     u32 height;
     u8 bpp;
     u8 fb_type;
-    u8 reserved;
+    u16 reserved;
     // Color info — only valid when the type of the framebuffer (fb_type() is MULTIBOOT2_FRAMEBUFFER_TYPE_RGB
     u8 red_field_position;
     u8 red_mask_size;
@@ -138,6 +138,12 @@ struct multiboot_tag_framebuffer {
     u8 blue_field_position;
     u8 blue_mask_size;
 } __packed;
+
+// The color info follows a 32-byte common part, whose last field (reserved) is
+// 16 bits wide in GRUB's multiboot2.h. With an 8-bit reserved field every color
+// field would be read one byte too early.
+STATIC_ASSERT(__offsetof(struct multiboot_tag_framebuffer, red_field_position) == 32,
+              "Multiboot2 framebuffer color info must start at byte 32");
 
 /// Boot command line tag
 struct multiboot_tag_string {
