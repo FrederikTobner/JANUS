@@ -24,6 +24,7 @@
 #include "multiboot2_protocol.h"
 
 #include <boot/context.h>
+#include <display/display.h>
 #include <janus/errno.h>
 #include <janus/types.h>
 #include <ktest/ktest.h>
@@ -192,13 +193,17 @@ KTEST(multiboot2, rgb_framebuffer_is_reported)
     fb->bpp = 32;
     fb->fb_type = MULTIBOOT2_FRAMEBUFFER_TYPE_RGB;
     fb->red_field_position = 16;
+    fb->red_mask_size = 8;
     fb->green_field_position = 8;
+    fb->green_mask_size = 8;
     fb->blue_field_position = 0;
+    fb->blue_mask_size = 8;
     void const * const info = mb2_end(&builder);
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_ASSERT_EQ(g_context.display.mode, DISPLAY_MODE_FRAMEBUFFER);
     KTEST_EXPECT_EQ(g_context.display.framebuffer, (void *) 0xFD000000ULL);
+    KTEST_EXPECT_EQ(g_context.display.framebuffer_phys, 0xFD000000ULL);
     KTEST_EXPECT_EQ(g_context.display.width, 1024);
     KTEST_EXPECT_EQ(g_context.display.height, 768);
     KTEST_EXPECT_EQ(g_context.display.pitch, 4096);
@@ -206,6 +211,10 @@ KTEST(multiboot2, rgb_framebuffer_is_reported)
     KTEST_EXPECT_EQ(g_context.display.red_mask_shift, 16);
     KTEST_EXPECT_EQ(g_context.display.green_mask_shift, 8);
     KTEST_EXPECT_EQ(g_context.display.blue_mask_shift, 0);
+    KTEST_EXPECT_EQ(g_context.display.red_mask_size, 8);
+    KTEST_EXPECT_EQ(g_context.display.green_mask_size, 8);
+    KTEST_EXPECT_EQ(g_context.display.blue_mask_size, 8);
+    KTEST_EXPECT_TRUE(display_framebuffer_is_supported(&g_context.display));
 }
 
 KTEST(multiboot2, ega_text_framebuffer_reports_vga_text)

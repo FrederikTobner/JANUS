@@ -27,6 +27,7 @@
 #include "multiboot2_protocol.h"
 
 #include <boot/context.h>
+#include <display/display.h>
 #include <janus/errno.h>
 #include <memmap/memmap.h>
 
@@ -77,8 +78,8 @@ void boot_multiboot2_stash_bootinfo(u32 magic, void const * info)
 ///
 /// Parses the magic number and info pointer stashed by assembly (see
 /// boot_multiboot2_parse_info()), then turns the memory map into its sanitized
-/// form: a BIOS e820 map may be unsorted and overlapping, and it does not
-/// mark the kernel image, so the image is reserved here.
+/// form: a BIOS e820 map may be unsorted and overlapping, and it marks neither
+/// the kernel image nor the framebuffer, so both are reserved here.
 ///
 /// @param boot_context Boot context to populate
 /// @return JANUS_OK on success, or the error of boot_multiboot2_parse_info()
@@ -93,6 +94,12 @@ __cold error_t boot_init(struct boot_context * boot_context)
                           (phys_addr_t) (uintptr_t) kernel_start,
                           (u64) ((uintptr_t) kernel_end - (uintptr_t) kernel_start),
                           MEMMAP_REGION_KERNEL_AND_MODULES);
+    if (boot_context->display.mode == DISPLAY_MODE_FRAMEBUFFER) {
+        (void) memmap_reserve(&boot_context->memmap,
+                              boot_context->display.framebuffer_phys,
+                              display_framebuffer_size(&boot_context->display),
+                              MEMMAP_REGION_FRAMEBUFFER);
+    }
     return JANUS_OK;
 }
 
@@ -144,16 +151,21 @@ static __cold void parse_framebuffer_tag(struct boot_context * boot_context,
                                          struct multiboot_tag_framebuffer const * fb)
 {
     if (fb->fb_type == MULTIBOOT2_FRAMEBUFFER_TYPE_RGB) {
+        // Identity-mapped: the physical address is also the one to write through.
         struct display_info const fb_display = {
             .mode = DISPLAY_MODE_FRAMEBUFFER,
-            .framebuffer = (u8 *) (phys_addr_t) fb->addr,
+            .framebuffer = (u8 *) (uintptr_t) fb->addr,
+            .framebuffer_phys = (phys_addr_t) fb->addr,
             .width = fb->width,
             .height = fb->height,
             .pitch = fb->pitch,
             .bpp = fb->bpp,
             .red_mask_shift = fb->red_field_position,
+            .red_mask_size = fb->red_mask_size,
             .green_mask_shift = fb->green_field_position,
+            .green_mask_size = fb->green_mask_size,
             .blue_mask_shift = fb->blue_field_position,
+            .blue_mask_size = fb->blue_mask_size,
         };
         boot_context->display = fb_display;
     } else if (fb->fb_type == MULTIBOOT2_FRAMEBUFFER_TYPE_EGA_TEXT) {

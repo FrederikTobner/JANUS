@@ -39,18 +39,41 @@ enum display_mode {
 /// @brief Display configuration.
 ///
 /// Describes the display mode and, when in framebuffer mode, the linear
-/// RGB framebuffer parameters.  The @c mode field replaces the old
-/// convention of testing @c framebuffer for NULL.
+/// RGB framebuffer parameters. The fields other than @c mode are only valid
+/// for DISPLAY_MODE_FRAMEBUFFER; for the other modes they are zero.
+///
+/// The framebuffer has two addresses: @c framebuffer is where the kernel
+/// writes pixels today (under Limine an HHDM address, under Multiboot2 the
+/// identity-mapped physical address), @c framebuffer_phys is where it lives in
+/// physical memory, which page tables and the memory map need.
 struct display_info {
-    enum display_mode mode; ///< What kind of display the bootloader provided
-    void * framebuffer;     ///< Linear framebuffer base address (NULL for VGA text mode)
-    u64 width;              ///< Horizontal resolution in pixels
-    u64 height;             ///< Vertical resolution in pixels
-    u64 pitch;              ///< Bytes per scanline
-    u16 bpp;                ///< Bits per pixel
-    u8 red_mask_shift;      ///< Red component bit position
-    u8 green_mask_shift;    ///< Green component bit position
-    u8 blue_mask_shift;     ///< Blue component bit position
+    enum display_mode mode;       ///< What kind of display the bootloader provided
+    void * framebuffer;           ///< Address the kernel writes pixels through (NULL without a framebuffer)
+    phys_addr_t framebuffer_phys; ///< Physical address of the framebuffer
+    u32 width;                    ///< Horizontal resolution in pixels
+    u32 height;                   ///< Vertical resolution in pixels
+    u32 pitch;                    ///< Bytes per scanline
+    u16 bpp;                      ///< Bits per pixel
+    u8 red_mask_shift;            ///< Red channel bit position
+    u8 red_mask_size;             ///< Red channel width in bits
+    u8 green_mask_shift;          ///< Green channel bit position
+    u8 green_mask_size;           ///< Green channel width in bits
+    u8 blue_mask_shift;           ///< Blue channel bit position
+    u8 blue_mask_size;            ///< Blue channel width in bits
 };
+
+/// @brief Size of the framebuffer in bytes (@c pitch × @c height).
+///
+/// @return The size, or 0 if @p info has no framebuffer
+u64 display_framebuffer_size(struct display_info const * info);
+
+/// @brief Whether the kernel can draw on the framebuffer of @p info.
+///
+/// True for a framebuffer with 24 or 32 bits per pixel and 8-bit red, green
+/// and blue channels that lie within a pixel and do not overlap, the formats
+/// the gfx module writes. False for any other mode or format (e.g. 16-bit
+/// RGB565), so the console can fall back to serial output instead of drawing
+/// garbage.
+bool display_framebuffer_is_supported(struct display_info const * info);
 
 #endif /* DISPLAY_DISPLAY_H */

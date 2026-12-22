@@ -30,7 +30,9 @@
 /// @brief Initialize the framebuffer console for the given display config.
 ///
 /// @param cfg  Display configuration (must have mode == DISPLAY_MODE_FRAMEBUFFER).
-/// @return Pointer to the framebuffer console's struct console_ops.
+/// @return Pointer to the framebuffer console's struct console_ops, or NULL if
+///         the kernel cannot draw on this framebuffer format
+///         (display_framebuffer_is_supported()).
 struct console_ops const * arch_fb_console_init(struct display_info const * cfg);
 
 #endif /* ARCH_SHARED_DRIVERS_FB_CONSOLE_H */

@@ -1,0 +1,69 @@
+[0/2] Re-checking globbed directories...
+[1/63] Building C object kernel/L2-support/mem/CMakeFiles/mem.dir/src/mem.c.obj
+[2/63] Building C object kernel/L3-runtime/kio/CMakeFiles/kio.dir/src/output.c.obj
+[3/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/serial.c.obj
+[4/63] Building C object kernel/L3-runtime/kio/CMakeFiles/kio.dir/src/die.c.obj
+[5/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/__/shared/framebuffer.c.obj
+[6/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/__/shared/fb_console.c.obj
+[7/63] Building C object kernel/L2-support/fmt/CMakeFiles/fmt.dir/src/output.c.obj
+[8/63] Building C object kernel/L2-support/gfx/CMakeFiles/gfx.dir/src/draw.c.obj
+[9/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/console.c.obj
+[10/63] Building C object kernel/L2-support/memmap/CMakeFiles/memmap.dir/src/memmap.c.obj
+[11/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/__/shared/terminus.c.obj
+[12/63] Building C object kernel/L5-subsys/interrupts/arch/x86_64/CMakeFiles/interrupts_arch.dir/gdt.c.obj
+[13/63] Building C object kernel/L5-subsys/interrupts/arch/x86_64/CMakeFiles/interrupts_arch.dir/init.c.obj
+[14/63] Building C object kernel/L5-subsys/drivers/arch/x86_64/CMakeFiles/drivers_arch.dir/vga_console.c.obj
+[15/63] Building ASM_NASM object kernel/L5-subsys/interrupts/arch/x86_64/CMakeFiles/interrupts_isr.dir/isr.asm.obj
+[16/63] Building C object kernel/L5-subsys/interrupts/arch/x86_64/CMakeFiles/interrupts_arch.dir/handlers.c.obj
+[17/63] Linking C static library kernel/L2-support/mem/libmem.a
+[18/63] Linking C static library kernel/L2-support/memmap/libmemmap.a
+[19/63] Building C object kernel/L5-subsys/interrupts/arch/x86_64/CMakeFiles/interrupts_arch.dir/idt.c.obj
+[20/63] Linking C static library kernel/L2-support/gfx/libgfx.a
+[21/63] Building C object kernel/L5-subsys/drivers/CMakeFiles/drivers.dir/src/serial.c.obj
+[22/63] Building C object kernel/L5-subsys/interrupts/CMakeFiles/interrupts.dir/src/init.c.obj
+[23/63] Building C object kernel/L4-services/kmalloc/CMakeFiles/kmalloc.dir/src/slab_allocator.c.obj
+[24/63] Linking C static library kernel/L2-support/fmt/libfmt.a
+[25/63] Building C object kernel/L5-subsys/drivers/CMakeFiles/drivers.dir/src/console.c.obj
+[26/63] Building C object kernel/L5-subsys/boot/protocol/limine/CMakeFiles/boot_limine.dir/limine_boot.c.obj
+[27/63] Building C object kernel/L5-subsys/mm/CMakeFiles/mm.dir/src/pmm.c.obj
+[28/63] Building C object kernel/tests/ktest/CMakeFiles/ktest_runtime.dir/src/ktest_exit.c.obj
+[29/63] Linking C static library kernel/L5-subsys/drivers/arch/x86_64/libdrivers_arch.a
+[30/63] Building C object kernel/L5-subsys/boot/protocol/multiboot2/CMakeFiles/boot_multiboot2.dir/multiboot2_boot.c.obj
+[31/63] Building C object kernel/tests/ktest/CMakeFiles/ktest_runtime.dir/src/ktest.c.obj
+[32/63] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/fault_test.c.obj
+[33/63] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/main.c.obj
+[34/63] Linking C static library kernel/L5-subsys/drivers/libdrivers.a
+[35/63] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/output_sink.c.obj
+[36/63] Linking C static library kernel/L5-subsys/boot/protocol/multiboot2/libboot_multiboot2.a
+[37/63] Linking C static library kernel/L3-runtime/kio/libkio.a
+[38/63] Linking C static library kernel/L5-subsys/boot/protocol/limine/libboot_limine.a
+[39/63] Building C object kernel/L2-support/page_tables/CMakeFiles/page_tables.dir/arch/x86_64/mmu.c.obj
+[40/63] Building C object kernel/L4-services/kmalloc/CMakeFiles/kmalloc_ktests.dir/tests/kmalloc_test.c.obj
+[41/63] Building C object kernel/L2-support/fmt/CMakeFiles/fmt_ktests.dir/tests/fmt_test.c.obj
+[42/63] Linking C static library kernel/L4-services/kmalloc/libkmalloc.a
+[43/63] Building C object kernel/L2-support/mem/CMakeFiles/mem_ktests.dir/tests/mem_test.c.obj
+[44/63] Building C object kernel/L5-subsys/mm/CMakeFiles/mm_ktests.dir/tests/pmm_test.c.obj
+[45/63] Linking C static library kernel/L5-subsys/interrupts/arch/x86_64/libinterrupts_arch.a
+[46/63] Building C object kernel/L2-support/memmap/CMakeFiles/memmap_ktests.dir/tests/memmap_test.c.obj
+[47/63] Building ASM_NASM object kernel/L7-entry/x86_64/CMakeFiles/_start_common.dir/common/gdt64.asm.obj
+[48/63] Building C object kernel/L5-subsys/boot/protocol/multiboot2/CMakeFiles/boot_multiboot2_ktests.dir/tests/multiboot2_test.c.obj
+[49/63] Building ASM_NASM object kernel/L7-entry/x86_64/CMakeFiles/_start_multiboot2.dir/multiboot2/entry.asm.obj
+[50/63] Building ASM_NASM object kernel/L7-entry/x86_64/CMakeFiles/_start_limine.dir/limine/entry.asm.obj
+[51/63] Building ASM_NASM object kernel/L7-entry/x86_64/CMakeFiles/_start_multiboot2.dir/multiboot2/paging.asm.obj
+[52/63] Building ASM_NASM object kernel/L7-entry/x86_64/CMakeFiles/_start_multiboot2.dir/multiboot2/header.asm.obj
+[53/63] Linking C static library kernel/L5-subsys/mm/libmm.a
+[54/63] Building C object kernel/L7-entry/x86_64/CMakeFiles/_start_limine_requests.dir/__/common/limine_requests.c.obj
+[55/63] Building C object kernel/L6-kmain/CMakeFiles/kmain_ktests.dir/tests/pmm_boot_memory_test.c.obj
+[56/63] Linking C static library kernel/tests/ktest/libktest_runtime.a
+[57/63] Linking C static library kernel/L5-subsys/interrupts/libinterrupts.a
+[58/63] Building C object kernel/tests/ktest/CMakeFiles/ktest_selftest.dir/selftest/ktest_selftest.c.obj
+[59/63] Linking C static library kernel/L2-support/page_tables/libpage_tables.a
+[60/63] Linking C static library kernel/L6-kmain/libkmain.a
+[61/63] Linking C executable kernel-limine.elf
+/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: warning: kernel/L7-entry/x86_64/CMakeFiles/_start_limine.dir/limine/entry.asm.obj: missing .note.GNU-stack section implies executable stack
+/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
+-- ktest: kernel-limine.elf contains all 72 registered cases
+[62/63] Linking C executable kernel-multiboot2.elf
+/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: warning: kernel/L7-entry/x86_64/CMakeFiles/_start_multiboot2.dir/multiboot2/paging.asm.obj: missing .note.GNU-stack section implies executable stack
+/nix/store/3zv0slhf2ppzi3c26152d14mac395ga4-binutils-2.46/bin/ld.bfd: NOTE: This behaviour is deprecated and will be removed in a future version of the linker
+-- ktest: kernel-multiboot2.elf contains all 85 registered cases

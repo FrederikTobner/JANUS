@@ -76,9 +76,9 @@ static __always_inline void framebuffer_init(struct framebuffer_state * state, s
 {
     gfx_surface_init(&state->surface,
                      info->framebuffer,
-                     (u32) info->width,
-                     (u32) info->height,
-                     (u32) info->pitch,
+                     info->width,
+                     info->height,
+                     info->pitch,
                      info->bpp,
                      info->red_mask_shift,
                      info->green_mask_shift,

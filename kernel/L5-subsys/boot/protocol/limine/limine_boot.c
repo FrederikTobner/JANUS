@@ -23,6 +23,7 @@
 #include "limine_protocol.h"
 
 #include <boot/context.h>
+#include <display/display.h>
 #include <janus/errno.h>
 #include <memmap/memmap.h>
 
@@ -78,16 +79,21 @@ __cold error_t boot_init(struct boot_context * boot_context)
     struct limine_framebuffer_response const * framebuffer_response = limine_framebuffer_request.response;
     if (framebuffer_response != NULL && framebuffer_response->framebuffer_count > 0) {
         struct limine_framebuffer const * primary_framebuffer = framebuffer_response->framebuffers[0];
+        // Limine reports the framebuffer by its HHDM address.
         struct display_info const fb_display = {
             .mode = DISPLAY_MODE_FRAMEBUFFER,
-            .framebuffer = (u8 *) primary_framebuffer->address,
-            .width = primary_framebuffer->width,
-            .height = primary_framebuffer->height,
-            .pitch = primary_framebuffer->pitch,
+            .framebuffer = primary_framebuffer->address,
+            .framebuffer_phys = (phys_addr_t) (uintptr_t) primary_framebuffer->address - boot_context->hhdm_offset,
+            .width = (u32) primary_framebuffer->width,
+            .height = (u32) primary_framebuffer->height,
+            .pitch = (u32) primary_framebuffer->pitch,
             .bpp = primary_framebuffer->bpp,
             .red_mask_shift = primary_framebuffer->red_mask_shift,
+            .red_mask_size = primary_framebuffer->red_mask_size,
             .green_mask_shift = primary_framebuffer->green_mask_shift,
+            .green_mask_size = primary_framebuffer->green_mask_size,
             .blue_mask_shift = primary_framebuffer->blue_mask_shift,
+            .blue_mask_size = primary_framebuffer->blue_mask_size,
         };
         boot_context->display = fb_display;
     }
@@ -113,6 +119,12 @@ __cold error_t boot_init(struct boot_context * boot_context)
                               boot_context->kernel_phys_base,
                               boot_context->kernel_phys_end - boot_context->kernel_phys_base,
                               MEMMAP_REGION_KERNEL_AND_MODULES);
+    }
+    if (boot_context->display.mode == DISPLAY_MODE_FRAMEBUFFER) {
+        (void) memmap_reserve(&boot_context->memmap,
+                              boot_context->display.framebuffer_phys,
+                              display_framebuffer_size(&boot_context->display),
+                              MEMMAP_REGION_FRAMEBUFFER);
     }
 
     return JANUS_OK;

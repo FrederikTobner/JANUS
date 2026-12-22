@@ -1,0 +1,55 @@
+[0/2] Re-checking globbed directories...
+[1/53] Building C object kernel/L3-runtime/kio/CMakeFiles/kio.dir/src/output.c.obj
+[2/53] Building C object kernel/L5-subsys/drivers/arch/aarch64/CMakeFiles/drivers_arch.dir/__/shared/framebuffer.c.obj
+[3/53] Building C object kernel/L5-subsys/drivers/arch/aarch64/CMakeFiles/drivers_arch.dir/__/shared/fb_console.c.obj
+[4/53] Building C object kernel/L5-subsys/drivers/arch/aarch64/CMakeFiles/drivers_arch.dir/serial.c.obj
+[5/53] Building C object kernel/L3-runtime/kio/CMakeFiles/kio.dir/src/die.c.obj
+[6/53] Building C object kernel/L2-support/gfx/CMakeFiles/gfx.dir/src/draw.c.obj
+[7/53] Building C object kernel/L2-support/mem/CMakeFiles/mem.dir/src/mem.c.obj
+[8/53] Building C object kernel/L2-support/memmap/CMakeFiles/memmap.dir/src/memmap.c.obj
+[9/53] Building C object kernel/L2-support/page_tables/CMakeFiles/page_tables.dir/arch/aarch64/mmu.c.obj
+[10/53] Building C object kernel/L5-subsys/drivers/arch/aarch64/CMakeFiles/drivers_arch.dir/console.c.obj
+[11/53] Building C object kernel/L2-support/fmt/CMakeFiles/fmt.dir/src/output.c.obj
+[12/53] Linking C static library kernel/L2-support/mem/libmem.a
+[13/53] Building C object kernel/L5-subsys/interrupts/arch/aarch64/CMakeFiles/interrupts_arch.dir/init.c.obj
+[14/53] Linking C static library kernel/L2-support/page_tables/libpage_tables.a
+[15/53] Building C object kernel/L5-subsys/drivers/arch/aarch64/CMakeFiles/drivers_arch.dir/__/shared/terminus.c.obj
+[16/53] Building C object kernel/L5-subsys/interrupts/arch/aarch64/CMakeFiles/interrupts_arch.dir/exceptions.c.obj
+[17/53] Building C object kernel/L5-subsys/interrupts/arch/aarch64/CMakeFiles/interrupts_arch.dir/handlers.c.obj
+[18/53] Linking C static library kernel/L2-support/gfx/libgfx.a
+[19/53] Linking C static library kernel/L2-support/fmt/libfmt.a
+[20/53] Linking C static library kernel/L2-support/memmap/libmemmap.a
+[21/53] Building C object kernel/L5-subsys/interrupts/CMakeFiles/interrupts.dir/src/init.c.obj
+[22/53] Building C object kernel/L4-services/kmalloc/CMakeFiles/kmalloc.dir/src/slab_allocator.c.obj
+[23/53] Building C object kernel/L5-subsys/boot/protocol/limine/CMakeFiles/boot_limine.dir/limine_boot.c.obj
+[24/53] Building C object kernel/L5-subsys/drivers/CMakeFiles/drivers.dir/src/console.c.obj
+[25/53] Building ASM object kernel/L5-subsys/interrupts/arch/aarch64/CMakeFiles/interrupts_vectors.dir/vector_table.S.obj
+[26/53] Linking C static library kernel/L3-runtime/kio/libkio.a
+[27/53] Building C object kernel/tests/ktest/CMakeFiles/ktest_runtime.dir/src/ktest_exit.c.obj
+[28/53] Building C object kernel/L5-subsys/mm/CMakeFiles/mm.dir/src/pmm.c.obj
+[29/53] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/fault_test.c.obj
+[30/53] Building C object kernel/L5-subsys/drivers/CMakeFiles/drivers.dir/src/serial.c.obj
+[31/53] Building C object kernel/tests/ktest/CMakeFiles/ktest_runtime.dir/src/ktest.c.obj
+[32/53] Linking C static library kernel/L5-subsys/drivers/arch/aarch64/libdrivers_arch.a
+[33/53] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/main.c.obj
+[34/53] Building C object kernel/L6-kmain/CMakeFiles/kmain.dir/src/output_sink.c.obj
+[35/53] Linking C static library kernel/L4-services/kmalloc/libkmalloc.a
+[36/53] Linking C static library kernel/L5-subsys/interrupts/arch/aarch64/libinterrupts_arch.a
+[37/53] Building C object kernel/L2-support/mem/CMakeFiles/mem_ktests.dir/tests/mem_test.c.obj
+[38/53] Linking C static library kernel/L5-subsys/drivers/libdrivers.a
+[39/53] Linking C static library kernel/L5-subsys/mm/libmm.a
+[40/53] Linking C static library kernel/L5-subsys/boot/protocol/limine/libboot_limine.a
+[41/53] Linking C static library kernel/tests/ktest/libktest_runtime.a
+[42/53] Building C object kernel/L2-support/fmt/CMakeFiles/fmt_ktests.dir/tests/fmt_test.c.obj
+[43/53] Building C object kernel/L4-services/kmalloc/CMakeFiles/kmalloc_ktests.dir/tests/kmalloc_test.c.obj
+[44/53] Building C object kernel/L2-support/memmap/CMakeFiles/memmap_ktests.dir/tests/memmap_test.c.obj
+[45/53] Building C object kernel/L7-entry/aarch64/CMakeFiles/_start_limine_requests.dir/__/common/limine_requests.c.obj
+[46/53] Linking C static library kernel/L5-subsys/interrupts/libinterrupts.a
+[47/53] Building C object kernel/L6-kmain/CMakeFiles/kmain_ktests.dir/tests/pmm_boot_memory_test.c.obj
+[48/53] Building C object kernel/L5-subsys/mm/CMakeFiles/mm_ktests.dir/tests/pmm_test.c.obj
+[49/53] Building C object kernel/tests/ktest/CMakeFiles/ktest_selftest.dir/selftest/ktest_selftest.c.obj
+[50/53] Linking C static library kernel/L6-kmain/libkmain.a
+[51/53] Building ASM object kernel/L7-entry/aarch64/CMakeFiles/_start_limine.dir/limine/entry.S.obj
+[52/53] Linking C executable kernel-limine.elf
+/nix/store/ra2km5cmqam4fl62spcgws8296rcifrj-aarch64-unknown-linux-gnu-binutils-2.46/bin/aarch64-unknown-linux-gnu-ld.bfd: warning: kernel-limine.elf has a LOAD segment with RWX permissions
+-- ktest: kernel-limine.elf contains all 72 registered cases

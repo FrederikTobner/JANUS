@@ -24,6 +24,7 @@
 #include <arch/drivers/console.h>
 #include <arch/shared/drivers/fb_console.h>
 #include <arch/shared/drivers/framebuffer.h>
+#include <display/display.h>
 #include <gfx/draw.h>
 #include <janus/attributes.h>
 
@@ -45,6 +46,9 @@ static struct console_ops const fb_console_backend = {
 
 __cold struct console_ops const * arch_fb_console_init(struct display_info const * cfg)
 {
+    if (!display_framebuffer_is_supported(cfg)) {
+        return NULL; // e.g. a 16-bit mode: no console rather than garbage on screen
+    }
     framebuffer_init(&g_fb, cfg);
     return &fb_console_backend;
 }
