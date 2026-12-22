@@ -61,10 +61,6 @@
 /// Frames below PMM_LOW_MEMORY_END or beyond PMM_COVERAGE are skipped.
 static void pmm_mark_range_free(phys_addr_t base, u64 length);
 
-/// Mark all page-aligned frames within [base, base+length) as used.
-/// Used to punch holes in usable regions for reserved areas.
-static void pmm_mark_range_used(phys_addr_t base, u64 length);
-
 /// Convert a physical address to a frame index
 static u64 phys_to_frame(phys_addr_t addr);
 
@@ -91,7 +87,7 @@ struct pmm_state {
 
 static struct pmm_state g_pmm;
 
-__cold error_t mm_pmm_init(struct memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end)
+__cold error_t mm_pmm_init(struct memmap const * memmap)
 {
     if (UNLIKELY(memmap == NULL)) {
         return JANUS_EINVAL;
@@ -116,12 +112,6 @@ __cold error_t mm_pmm_init(struct memmap const * memmap, phys_addr_t kernel_phys
     }
     if (UNLIKELY(g_pmm.total_pages == 0)) {
         return JANUS_ENOMEM;
-    }
-
-    // Mark the kernel image region as used (reserved)
-    if (kernel_phys_end > kernel_phys_base) {
-        u64 const kernel_length = kernel_phys_end - kernel_phys_base;
-        pmm_mark_range_used(kernel_phys_base, kernel_length);
     }
 
     g_pmm.initialized = true;
@@ -228,19 +218,6 @@ static void pmm_mark_range_free(phys_addr_t base, u64 length)
             if (frame < g_pmm.first_free_hint) {
                 g_pmm.first_free_hint = frame;
             }
-        }
-    }
-}
-
-static void pmm_mark_range_used(phys_addr_t base, u64 length)
-{
-    u64 const frame_start = phys_to_frame(base);
-    u64 const frame_end = (base + length + PAGE_SIZE - 1) / PAGE_SIZE; // round up
-
-    for (u64 frame = frame_start; frame < frame_end && frame < PMM_BITMAP_BITS; frame++) {
-        if (pmm_is_free(g_pmm.bitmap, frame)) {
-            pmm_mark_used(g_pmm.bitmap, frame);
-            g_pmm.free_pages--;
         }
     }
 }

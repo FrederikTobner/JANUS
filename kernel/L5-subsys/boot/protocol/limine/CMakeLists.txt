@@ -6,8 +6,9 @@ add_library(boot_limine STATIC
 )
 
 janus_register_protocol(boot_limine boot)
+janus_register_add_dependencies(boot_limine display memmap)
 
-target_link_libraries(boot_limine PUBLIC boot)
+target_link_libraries(boot_limine PUBLIC boot display memmap)
 target_include_directories(boot_limine
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}

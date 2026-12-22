@@ -47,7 +47,7 @@ struct boot_context {
     virt_addr_t kernel_virt_base; ///< Kernel virtual base address
     struct display_info display;  ///< Display config (check display.mode for availability)
     phys_addr_t kernel_phys_end;  ///< Physical end address of kernel image
-    struct memmap memmap;         ///< Physical memory map
+    struct memmap memmap;         ///< Physical memory map (sanitized, kernel image reserved)
 };
 
 /// @brief Initialize boot context from the active boot protocol
@@ -55,6 +55,10 @@ struct boot_context {
 /// Each protocol library (boot_limine, boot_multiboot2) provides its own
 /// implementation of this symbol. Only one is linked per kernel binary.
 /// The implementation must set every field unconditionally.
+///
+/// The memory map it returns is sanitized (memmap_sanitize(): sorted, no
+/// overlaps), and the kernel image is marked in it as
+/// MEMMAP_REGION_KERNEL_AND_MODULES, so consumers can trust its types.
 ///
 /// @param boot_context Boot context to populate
 /// @return JANUS_OK on success, or a negative JANUS_E* error code on failure

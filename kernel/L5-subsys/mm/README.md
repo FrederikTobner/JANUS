@@ -11,10 +11,12 @@ The `mm` subsystem owns physical memory allocation and memory-management lifecyc
 ## Which memory the PMM hands out
 
 `mm_pmm_init()` marks only `MEMMAP_REGION_USABLE` regions of the boot memory map
-free, minus the first 1 MiB and the kernel image. Bootloader-reclaimable memory
-is **not** handed out: under Limine it holds the stack the kernel runs on, the
-active page tables and the request responses. Reclaiming it needs the kernel to
-have its own stack and page tables first; until then those pages stay used.
+free, minus the first 1 MiB. It relies on `boot_init()` for a sanitized map (no
+overlaps) in which the kernel image is marked `MEMMAP_REGION_KERNEL_AND_MODULES`.
+Bootloader-reclaimable memory is **not** handed out: under Limine it holds the
+stack the kernel runs on, the active page tables and the request responses.
+Reclaiming it needs the kernel to have its own stack and page tables first;
+until then those pages stay used.
 
 ## Verification
 

@@ -24,6 +24,7 @@
 
 #include <boot/context.h>
 #include <janus/errno.h>
+#include <memmap/memmap.h>
 
 // Extern request symbols (defined in limine_requests.c)
 extern struct limine_hhdm_request volatile limine_hhdm_request;
@@ -54,7 +55,7 @@ __cold error_t boot_init(struct boot_context * boot_context)
     boot_context->kernel_phys_base = 0;
     boot_context->kernel_virt_base = 0;
     boot_context->kernel_phys_end = 0;
-    boot_context->memmap.count = 0;
+    memmap_init(&boot_context->memmap);
     struct display_info const none_display = {.mode = DISPLAY_MODE_NONE};
     boot_context->display = none_display;
     boot_context->kernel_phys_end = (phys_addr_t) kernel_phys_start;
@@ -94,18 +95,24 @@ __cold error_t boot_init(struct boot_context * boot_context)
     // Physical end of the kernel image (linker-provided symbol)
     boot_context->kernel_phys_end = (phys_addr_t) (boot_context->kernel_phys_base + (uintptr_t) kernel_size);
 
-    // Physical memory map
+    // Physical memory map. Entries that do not fit are counted in memmap.dropped.
     struct limine_memmap_response const * memmap_response = limine_memmap_request.response;
     if (memmap_response != NULL) {
-        u64 const max_entries = MEMMAP_MAX_ENTRIES;
-        u64 const n = (memmap_response->entry_count < max_entries) ? memmap_response->entry_count : max_entries;
-        for (u64 i = 0; i < n; i++) {
+        for (u64 i = 0; i < memmap_response->entry_count; i++) {
             struct limine_memmap_entry const * src = memmap_response->entries[i];
-            boot_context->memmap.entries[i].base = (phys_addr_t) src->base;
-            boot_context->memmap.entries[i].length = src->length;
-            boot_context->memmap.entries[i].type = limine_translate_memmap_type(src->type);
+            (void) memmap_add(
+                &boot_context->memmap, (phys_addr_t) src->base, src->length, limine_translate_memmap_type(src->type));
         }
-        boot_context->memmap.count = (u32) n;
+    }
+
+    // Limine's map is already sorted and marks the kernel; sanitizing and
+    // reserving the kernel image again keep the guarantees independent of that.
+    (void) memmap_sanitize(&boot_context->memmap);
+    if (boot_context->kernel_phys_end > boot_context->kernel_phys_base) {
+        (void) memmap_reserve(&boot_context->memmap,
+                              boot_context->kernel_phys_base,
+                              boot_context->kernel_phys_end - boot_context->kernel_phys_base,
+                              MEMMAP_REGION_KERNEL_AND_MODULES);
     }
 
     return JANUS_OK;

@@ -94,6 +94,7 @@ KTEST(multiboot2, minimal_info_resets_the_context)
     KTEST_EXPECT_NE(g_context.kernel_phys_end, 0);
     KTEST_EXPECT_EQ(g_context.display.mode, DISPLAY_MODE_NONE);
     KTEST_EXPECT_EQ(g_context.memmap.count, 0U);
+    KTEST_EXPECT_EQ(g_context.memmap.dropped, 0U);
 }
 
 KTEST(multiboot2, memory_map_types_are_translated)
@@ -175,6 +176,7 @@ KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, (u32) MEMMAP_MAX_ENTRIES);
+    KTEST_EXPECT_EQ(g_context.memmap.dropped, 1U); // the one entry that did not fit
     KTEST_EXPECT_EQ(g_context.memmap.entries[MEMMAP_MAX_ENTRIES - 1].base, (u64) (MEMMAP_MAX_ENTRIES - 1) * 0x1000);
 }
 
@@ -305,4 +307,5 @@ static void poison_context(void)
     g_context.kernel_phys_end = 0;
     g_context.display.mode = DISPLAY_MODE_FRAMEBUFFER;
     g_context.memmap.count = 99;
+    g_context.memmap.dropped = 7;
 }

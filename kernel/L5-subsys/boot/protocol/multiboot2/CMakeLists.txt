@@ -6,8 +6,9 @@ add_library(boot_multiboot2 STATIC
 )
 
 janus_register_protocol(boot_multiboot2 boot)
+janus_register_add_dependencies(boot_multiboot2 display memmap)
 
-target_link_libraries(boot_multiboot2 PUBLIC boot)
+target_link_libraries(boot_multiboot2 PUBLIC boot display memmap)
 target_include_directories(boot_multiboot2
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}

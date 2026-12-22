@@ -28,9 +28,11 @@
 
 #include <boot/context.h>
 #include <janus/errno.h>
+#include <memmap/memmap.h>
 
-/// Kernel image physical end — provided by the multiboot2 linker script
-/// (symbol is named kernel_end in the multiboot2 linker, not kernel_phys_end)
+/// Physical start and end of the kernel image, from the Multiboot2 linker script
+/// (named kernel_start / kernel_end there; identity-mapped, so also virtual).
+extern char kernel_start[];
 extern char kernel_end[];
 
 /// Protocol-private stash — written by assembly via boot_multiboot2_stash_bootinfo,
@@ -73,14 +75,25 @@ void boot_multiboot2_stash_bootinfo(u32 magic, void const * info)
 
 /// @brief Initialize the boot context from Multiboot2 info
 ///
-/// Parses the magic number and info pointer stashed by assembly; see
-/// boot_multiboot2_parse_info().
+/// Parses the magic number and info pointer stashed by assembly (see
+/// boot_multiboot2_parse_info()), then turns the memory map into its sanitized
+/// form: a BIOS e820 map may be unsorted and overlapping, and it does not
+/// mark the kernel image, so the image is reserved here.
 ///
 /// @param boot_context Boot context to populate
-/// @return 0 on success, non-zero on failure
+/// @return JANUS_OK on success, or the error of boot_multiboot2_parse_info()
 __cold error_t boot_init(struct boot_context * boot_context)
 {
-    return boot_multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
+    error_t const err = boot_multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
+    if (err != JANUS_OK) {
+        return err;
+    }
+    (void) memmap_sanitize(&boot_context->memmap);
+    (void) memmap_reserve(&boot_context->memmap,
+                          (phys_addr_t) (uintptr_t) kernel_start,
+                          (u64) ((uintptr_t) kernel_end - (uintptr_t) kernel_start),
+                          MEMMAP_REGION_KERNEL_AND_MODULES);
+    return JANUS_OK;
 }
 
 __cold error_t boot_multiboot2_parse_info(struct boot_context * boot_context, u32 magic, void const * info)
@@ -97,7 +110,7 @@ __cold error_t boot_multiboot2_parse_info(struct boot_context * boot_context, u3
     boot_context->kernel_phys_base = 0;
     boot_context->kernel_virt_base = 0;
     boot_context->kernel_phys_end = (phys_addr_t) kernel_end;
-    boot_context->memmap.count = 0;
+    memmap_init(&boot_context->memmap);
     struct display_info const none_display = {.mode = DISPLAY_MODE_NONE};
     boot_context->display = none_display;
 
@@ -176,13 +189,10 @@ static __cold void parse_mmap_tag(struct boot_context * boot_context, struct mul
         return; // Invalid entry size - cannot parse memory map
     }
 
-    while (cursor + entry_size <= end && boot_context->memmap.count < MEMMAP_MAX_ENTRIES) {
+    // Entries that do not fit are counted in memmap.dropped.
+    while (cursor + entry_size <= end) {
         struct multiboot_mmap_entry const * src = (struct multiboot_mmap_entry const *) cursor;
-        u32 const idx = boot_context->memmap.count;
-        boot_context->memmap.entries[idx].base = (phys_addr_t) src->addr;
-        boot_context->memmap.entries[idx].length = src->len;
-        boot_context->memmap.entries[idx].type = translate_mmap_type(src->type);
-        boot_context->memmap.count++;
+        (void) memmap_add(&boot_context->memmap, (phys_addr_t) src->addr, src->len, translate_mmap_type(src->type));
         cursor += entry_size;
     }
 }

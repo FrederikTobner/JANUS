@@ -35,6 +35,7 @@
 #include <kmain/fault_test.h>
 #include <kmain/output_sink.h>
 #include <kmalloc/slab_allocator.h>
+#include <memmap/memmap.h>
 #include <mm/pmm.h>
 
 #ifdef JANUS_ENABLE_KTEST
@@ -72,6 +73,10 @@ __noreturn void kernel_main(void)
     }
     kmain_output_sink_init(boot_context);
     kprintf("%s\nVersion: %s\n\n", JANUS_HELLO_MESSAGE, JANUS_VERSION_STRING);
+    if (UNLIKELY(boot_context->memmap.dropped != 0)) {
+        kprintf("Warning: the memory map is incomplete, %u regions did not fit\n",
+                (unsigned int) boot_context->memmap.dropped);
+    }
 
     if (interrupts_init() != JANUS_OK) {
         kpanic("interrupts_init failed — cannot continue");
@@ -80,7 +85,7 @@ __noreturn void kernel_main(void)
 #ifdef JANUS_TEST_FAULTS
     kmain_fault_test();
 #endif
-    error_t pmm_err = mm_pmm_init(&boot_context->memmap, boot_context->kernel_phys_base, boot_context->kernel_phys_end);
+    error_t pmm_err = mm_pmm_init(&boot_context->memmap);
     if (pmm_err != JANUS_OK) {
         kpanic("mm_pmm_init failed: %d", pmm_err);
     }

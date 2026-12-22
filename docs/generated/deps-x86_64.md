@@ -44,7 +44,11 @@ graph TD
   boot --> memmap
   boot --> display
   boot_multiboot2 --> boot
+  boot_multiboot2 --> display
+  boot_multiboot2 --> memmap
   boot_limine --> boot
+  boot_limine --> display
+  boot_limine --> memmap
   drivers --> display
   drivers --> janus_asm
   drivers --> gfx

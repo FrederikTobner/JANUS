@@ -25,7 +25,7 @@
 /// The bitmap is statically allocated in .bss (128 KiB).
 ///
 /// Usage:
-///   mm_pmm_init(&boot_context.memmap, kernel_phys_base, kernel_phys_end); // once
+///   mm_pmm_init(&boot_context.memmap); // once
 ///   phys_addr_t page = mm_pmm_alloc_page();
 ///   mm_pmm_free_page(page);
 
@@ -43,17 +43,17 @@ struct mm_pmm_stats {
 /// @brief Initialize the physical memory manager
 ///
 /// Must be called once, after boot_init(), before any mm_pmm_alloc_page() calls.
-/// Parses the boot memory map and marks only MEMMAP_REGION_USABLE regions free.
+/// Marks only the MEMMAP_REGION_USABLE regions of the boot memory map free.
+/// The map must be sanitized (no overlaps), and the kernel image must be marked
+/// in it as MEMMAP_REGION_KERNEL_AND_MODULES; boot_init() guarantees both.
 /// Bootloader-reclaimable memory is not handed out: it still holds the boot
 /// stack, the active page tables and the bootloader's responses.
-/// The kernel image and the first 1 MiB are always reserved.
+/// The first 1 MiB is always reserved.
 ///
-/// @param memmap           Physical memory map from boot_init()
-/// @param kernel_phys_base Physical start address of the kernel image
-/// @param kernel_phys_end  Physical end address of the kernel image
+/// @param memmap Sanitized physical memory map from boot_init()
 /// @return JANUS_OK on success, JANUS_EINVAL if memmap is NULL,
 ///         JANUS_ENOMEM if no usable memory was found
-error_t mm_pmm_init(struct memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end);
+error_t mm_pmm_init(struct memmap const * memmap);
 
 /// @brief Allocate one physical page frame (4 KiB)
 ///
