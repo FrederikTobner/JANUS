@@ -23,6 +23,8 @@ janus_add_composition_root(kmain SOURCES ${INIT_SOURCES}
     DEPENDENCIES
         drivers
         boot
+        display
+        memmap
         fmt
         interrupts
         kio

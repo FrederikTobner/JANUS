@@ -24,7 +24,7 @@
 /// bootloader reports DISPLAY_MODE_VGA_TEXT.
 
 #include <arch/drivers/console.h>
-#include <contracts/display.h>
+#include <display/display.h>
 
 /// @brief Initialize the VGA text-mode console.
 ///

@@ -21,7 +21,7 @@ See [L1-asm/README.md](L1-asm/README.md) for more details.
 
 ### L2-support/
 
-Self-contained building blocks (`fmt`, `gfx`, `mem`, `page_tables`) that depend only on the asm layer and the global headers.
+Self-contained building blocks (`fmt`, `gfx`, `mem`, `page_tables`) and the data types that subsystems exchange (`memmap`, `display`), that depend only on the asm layer and the global headers.
 See [L2-support/README.md](L2-support/README.md) for more details.
 
 ### L3-runtime/
@@ -36,7 +36,7 @@ See [L4-services/README.md](L4-services/README.md) for more details.
 
 ### L5-subsys/
 
-The kernel subsystems (`boot`, `drivers`, `interrupts`, `mm`) and the contracts that let them share types.
+The kernel subsystems (`boot`, `drivers`, `interrupts`, `mm`).
 Each subsystem owns its hardware state and exposes a public API.
 Subsystems are isolated from each other; only `kmain` may depend on several of them.
 See [L5-subsys/README.md](L5-subsys/README.md) for more details.
@@ -58,7 +58,7 @@ See [L7-entry/README.md](L7-entry/README.md) for more details.
 
 ### cmake/
 
-Kernel-only CMake helpers: the registry and its layer check, the shared module helper, contracts, arch libraries and the kernel ABI compiler flags. Each layer keeps the helper for its own modules in `L<n>-<layer>/cmake/` (e.g. `janus_add_support()`, `janus_add_subsys()`). Only ever included from `kernel/CMakeLists.txt`. See [cmake/README.md](./cmake/README.md) for more details.
+Kernel-only CMake helpers: the registry and its layer check, the shared module helper, arch libraries and the kernel ABI compiler flags. Each layer keeps the helper for its own modules in `L<n>-<layer>/cmake/` (e.g. `janus_add_support()`, `janus_add_subsys()`). Only ever included from `kernel/CMakeLists.txt`. See [cmake/README.md](./cmake/README.md) for more details.
 
 ### tests/
 

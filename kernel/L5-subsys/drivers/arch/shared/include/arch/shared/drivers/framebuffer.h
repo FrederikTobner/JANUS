@@ -25,7 +25,7 @@
 /// (struct gfx_surface).  This code is shared between all architectures that
 /// use framebuffer output.
 
-#include <contracts/display.h>
+#include <display/display.h>
 #include <gfx/surface.h>
 #include <janus/attributes.h>
 #include <janus/types.h>

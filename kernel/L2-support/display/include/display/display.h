@@ -14,15 +14,15 @@
  * License for more details.                                                 *
  ****************************************************************************/
 
-#ifndef CONTRACTS_DISPLAY_H
-#define CONTRACTS_DISPLAY_H
+#ifndef DISPLAY_DISPLAY_H
+#define DISPLAY_DISPLAY_H
 
-/// @file contracts/display.h
-/// @brief Shared display configuration contract.
+/// @file display/display.h
+/// @brief Protocol-agnostic display configuration.
 ///
-/// Protocol-agnostic display configuration produced by the boot subsystem
-/// and consumed by the drivers subsystem.  Structurally identical to the
-/// memmap contract: one producer, one consumer, build-enforced allowlist.
+/// The boot subsystem fills it from the bootloader's native format, and the
+/// drivers subsystem picks and sets up a console from it; kmain passes it from
+/// one to the other.
 
 #include <janus/types.h>
 
@@ -53,4 +53,4 @@ struct display_info {
     u8 blue_mask_shift;     ///< Blue component bit position
 };
 
-#endif /* CONTRACTS_DISPLAY_H */
+#endif /* DISPLAY_DISPLAY_H */

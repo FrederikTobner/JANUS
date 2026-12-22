@@ -20,8 +20,8 @@ include_guard(GLOBAL)
 # - Each arch declares all of its sources explicitly; sources shared between
 #   architectures are referenced via ../shared/...
 # - The arch library is part of its subsystem: its DEPENDENCIES are added to the
-#   subsystem's registry entry, so the layer check, the contract check and the
-#   dependency diagram cover them like the subsystem's own dependencies.
+#   subsystem's registry entry, so the layer check and the dependency diagram
+#   cover them like the subsystem's own dependencies.
 #
 # Example:
 #   janus_add_arch_subsys(drivers

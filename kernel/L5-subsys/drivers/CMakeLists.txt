@@ -6,5 +6,5 @@ janus_add_subsys(drivers
     SOURCES 
         ${DRIVER_SOURCES}
     DEPENDENCIES
-        janus_contract_display
+        display
 )

@@ -10,10 +10,10 @@ A violation causes a configure-time fatal error by CMake, before any compiler is
 |-------|-----------|-------|----------|---------------|
 | L0 | `kernel/L0-include/` | Global headers | `janus/types.h`, `attributes.h`, `errno.h`, `page.h`, `config.h`; `uapi/` | nothing |
 | L1 | `kernel/L1-asm/` | ASM | `janus_asm`: wrappers around privileged instructions | L0 |
-| L2 | `kernel/L2-support/` | Support | self-contained building blocks: `fmt`, `mem`, `gfx`, `page_tables` | L0, L1 |
+| L2 | `kernel/L2-support/` | Support | self-contained building blocks: `fmt`, `mem`, `gfx`, `page_tables`; the shared data types `memmap`, `display` | L0, L1 |
 | L3 | `kernel/L3-runtime/` | Runtime | what all running code above relies on: `kio` (panic, kernel output) | L0–L2 |
 | L4 | `kernel/L4-services/` | Services | shared facilities for subsystems: `kmalloc` | L0–L3 |
-| L5 | `kernel/L5-subsys/` | Subsystems | isolated subsystems: `boot`, `drivers`, `interrupts`, `mm`; and the contracts | L0–L4, allowed contracts |
+| L5 | `kernel/L5-subsys/` | Subsystems | isolated subsystems: `boot`, `drivers`, `interrupts`, `mm` | L0–L4 |
 | L6 | `kernel/L6-kmain/` | Composition root | `kmain`: `kernel_main()` and the wiring of all subsystems | L0–L5 |
 | L7 | `kernel/L7-entry/` | Entry | assembly entry points, linker scripts, the `kernel-<protocol>.elf` images | L0–L6 |
 
@@ -38,14 +38,11 @@ It owns the architecture-specific entry points in assembly, the boot protocol he
 All data flow between subsystems is mediated through `kmain`, which acts as an explicit wiring point rather than allowing subsystems to reach one another directly.
 
 **L5 Subsystems** are isolated from one another: `boot` cannot call into `drivers`, and `drivers` cannot call into `mm`.
-When two subsystems need to exchange data, it travels through `kmain` as an explicit parameter, typically of a type defined in a contract.
+When two subsystems need to exchange data, it travels through `kmain` as an explicit parameter, typically of a type defined in a support module (`memmap` from `boot` to `mm`, `display` from `boot` to `drivers`).
 Two kinds of targets count as part of their subsystem:
 
 - the **arch library** `<subsystem>_arch` (see below); its dependencies are checked as the subsystem's own;
 - the **protocol libraries** of `boot` (`boot_limine`, `boot_multiboot2`); each kernel image links only the one for its boot protocol, and they may depend on `boot` itself.
-
-**Contracts** (`kernel/L5-subsys/contracts/`) share types across subsystem boundaries.
-They contain no code and sit outside the level order; instead, every contract lists the subsystems that may use it, which CMake enforces.
 
 **L4 Services** are shared facilities used by subsystems, such as the kernel heap.
 They build on the runtime and support layers, but never on each other.
@@ -55,6 +52,7 @@ It stays small, because everything above depends on it.
 
 **L2 Support** modules are the basic building blocks of the kernel.
 Each one is self-contained, depending only on the asm layer and the global headers.
+This includes the data types that subsystems exchange through `kmain`: the physical memory map (`memmap`) and the display configuration (`display`), together with the functions that work on them.
 
 **L1 ASM** is the only layer that may contain inline assembly.
 All higher layers call into `janus_asm` rather than embedding instructions directly.
@@ -71,6 +69,8 @@ kernel/
 │   ├── fmt/                Formatted output to an arbitrary sink
 │   ├── gfx/                Pixel primitives on a surface
 │   ├── mem/                Memory primitives (memset, memcpy, ...)
+│   ├── memmap/             Physical memory map
+│   ├── display/            Display configuration
 │   └── page_tables/        Page table management
 ├── L3-runtime/
 │   └── kio/                Kernel output and panic
@@ -78,7 +78,6 @@ kernel/
 │   └── kmalloc/            Kernel heap
 ├── L5-subsys/
 │   ├── boot/               Boot protocol parsing and context population
-│   ├── contracts/          Cross-subsystem type contracts (allowlist-enforced)
 │   ├── drivers/            Device drivers
 │   ├── interrupts/         Interrupt handling
 │   └── mm/                 Memory management
@@ -98,14 +97,13 @@ At configure time CMake fails if:
 
 - a dependency points to the same layer or above (except a protocol library depending on its own subsystem),
 - a dependency names a target outside the registry, so its layer cannot be checked,
-- a module is defined outside its layer's directory,
-- a module uses a contract it is not listed for.
+- a module is defined outside its layer's directory.
 
 Each layer has its own CMake helper for its modules, e.g. `janus_add_support()` or `janus_add_subsys()`; see [kernel/cmake/README.md](../kernel/cmake/README.md).
 
 ## Dependency Graph
 
-A Mermaid dependency diagram is generated automatically during each CMake configure run and written to `docs/generated/`, grouped by layer. Contract edges are rendered with dashed arrows to distinguish type-sharing relationships from module dependencies.
+A Mermaid dependency diagram is generated automatically during each CMake configure run and written to `docs/generated/`, grouped by layer.
 
 See:
 

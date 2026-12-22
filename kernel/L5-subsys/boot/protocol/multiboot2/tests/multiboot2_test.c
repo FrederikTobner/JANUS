@@ -28,7 +28,7 @@
 #include <janus/types.h>
 #include <ktest/ktest.h>
 
-/// Room for a header, a memory map one entry over BOOT_MEMMAP_MAX_ENTRIES and an end tag.
+/// Room for a header, a memory map one entry over MEMMAP_MAX_ENTRIES and an end tag.
 #define MB2_TEST_BUFFER_SIZE 4096
 
 // Bytes, like the data a bootloader hands over; tags are 8-byte aligned.
@@ -106,13 +106,13 @@ KTEST(multiboot2, memory_map_types_are_translated)
         MMAP_ENTRY(0x105000, 0x4000, MULTIBOOT2_MEMORY_BADRAM),
         MMAP_ENTRY(0x109000, 0x5000, 99), // unknown types count as reserved
     };
-    static enum mem_region_type const expected[] = {
-        MEM_REGION_USABLE,
-        MEM_REGION_RESERVED,
-        MEM_REGION_ACPI_RECLAIMABLE,
-        MEM_REGION_ACPI_NVS,
-        MEM_REGION_BAD,
-        MEM_REGION_RESERVED,
+    static enum memmap_region_type const expected[] = {
+        MEMMAP_REGION_USABLE,
+        MEMMAP_REGION_RESERVED,
+        MEMMAP_REGION_ACPI_RECLAIMABLE,
+        MEMMAP_REGION_ACPI_NVS,
+        MEMMAP_REGION_BAD,
+        MEMMAP_REGION_RESERVED,
     };
     u32 const count = sizeof(entries) / sizeof(entries[0]);
 
@@ -144,7 +144,7 @@ KTEST(multiboot2, memory_map_steps_by_entry_size)
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
     KTEST_ASSERT_EQ(g_context.memmap.count, 2U);
     KTEST_EXPECT_EQ(g_context.memmap.entries[1].base, 0x200000);
-    KTEST_EXPECT_EQ(g_context.memmap.entries[1].type, MEM_REGION_RESERVED);
+    KTEST_EXPECT_EQ(g_context.memmap.entries[1].type, MEMMAP_REGION_RESERVED);
 }
 
 KTEST(multiboot2, memory_map_with_too_small_entries_is_ignored)
@@ -161,8 +161,8 @@ KTEST(multiboot2, memory_map_with_too_small_entries_is_ignored)
 
 KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
 {
-    static struct multiboot_mmap_entry entries[BOOT_MEMMAP_MAX_ENTRIES + 1];
-    for (u32 i = 0; i < BOOT_MEMMAP_MAX_ENTRIES + 1; ++i) {
+    static struct multiboot_mmap_entry entries[MEMMAP_MAX_ENTRIES + 1];
+    for (u32 i = 0; i < MEMMAP_MAX_ENTRIES + 1; ++i) {
         entries[i].addr = (u64) i * 0x1000;
         entries[i].len = 0x1000;
         entries[i].type = MULTIBOOT2_MEMORY_AVAILABLE;
@@ -170,13 +170,12 @@ KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
     }
 
     struct mb2_builder builder = mb2_begin();
-    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, BOOT_MEMMAP_MAX_ENTRIES + 1);
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, MEMMAP_MAX_ENTRIES + 1);
     void const * const info = mb2_end(&builder);
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
-    KTEST_EXPECT_EQ(g_context.memmap.count, (u32) BOOT_MEMMAP_MAX_ENTRIES);
-    KTEST_EXPECT_EQ(g_context.memmap.entries[BOOT_MEMMAP_MAX_ENTRIES - 1].base,
-                    (u64) (BOOT_MEMMAP_MAX_ENTRIES - 1) * 0x1000);
+    KTEST_EXPECT_EQ(g_context.memmap.count, (u32) MEMMAP_MAX_ENTRIES);
+    KTEST_EXPECT_EQ(g_context.memmap.entries[MEMMAP_MAX_ENTRIES - 1].base, (u64) (MEMMAP_MAX_ENTRIES - 1) * 0x1000);
 }
 
 KTEST(multiboot2, rgb_framebuffer_is_reported)

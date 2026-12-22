@@ -2,7 +2,6 @@ list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(Registry)
 include(CompilerFlags)
-include(Contract)
 
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/L0-include/janus/config.h.in"
@@ -33,6 +32,5 @@ add_subdirectory(L6-kmain)
 add_subdirectory(L7-entry)
 
 janus_validate_registry()
-janus_validate_contracts()
 janus_ktest_check_unbuilt()  # also writes the case list the post-link ktest check reads
 janus_write_mermaid_diagram("${CMAKE_SOURCE_DIR}/docs/generated/deps-${JANUS_TARGET_ARCH}.md")

@@ -121,4 +121,4 @@ A file must be named after its **responsibility**, not its containing module.
 A file `kio/kio.c` carries no more information than its directory path already does, so split it into two parts in order to name it for what it does: `kio/output.c` and `kio/input.c` for example.
 The same applies to public headers: `<kio/output.h>` states what it contains; `<kio/kio.h>` does not.
 
-**Exception — contracts:** contract headers are intentionally named after the contract itself (`contracts/memmap.h`, `contracts/display.h`) because the header *is* the named type definition. The module and the responsibility are one and the same in this case.
+**Exception — single-type modules:** a module that consists of one data type and the functions on it names its header after itself (`<memmap/memmap.h>`, `<display/display.h>`), because the module and its responsibility are one and the same.

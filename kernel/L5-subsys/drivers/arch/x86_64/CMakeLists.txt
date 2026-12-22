@@ -11,5 +11,5 @@ janus_add_arch_subsys(drivers
     DEPENDENCIES
         janus_asm
         gfx
-        janus_contract_display
+        display
 )

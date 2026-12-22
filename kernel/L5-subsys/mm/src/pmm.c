@@ -91,7 +91,7 @@ struct pmm_state {
 
 static struct pmm_state g_pmm;
 
-__cold error_t mm_pmm_init(struct boot_memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end)
+__cold error_t mm_pmm_init(struct memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end)
 {
     if (UNLIKELY(memmap == NULL)) {
         return JANUS_EINVAL;
@@ -109,8 +109,8 @@ __cold error_t mm_pmm_init(struct boot_memmap const * memmap, phys_addr_t kernel
     // bootloader's responses (Limine). It may be handed out only once the kernel
     // has its own stack and page tables and has copied what it needs.
     for (u32 i = 0; i < memmap->count; i++) {
-        struct mem_region const * region = &memmap->entries[i];
-        if (region->type == MEM_REGION_USABLE) {
+        struct memmap_region const * region = &memmap->entries[i];
+        if (region->type == MEMMAP_REGION_USABLE) {
             pmm_mark_range_free(region->base, region->length);
         }
     }

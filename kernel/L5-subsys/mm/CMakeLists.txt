@@ -6,6 +6,6 @@ janus_add_subsys(mm
     DEPENDENCIES
         kio
         mem
-        janus_contract_memmap
+        memmap
 )
 

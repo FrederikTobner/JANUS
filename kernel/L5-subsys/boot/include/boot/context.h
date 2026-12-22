@@ -24,10 +24,10 @@
 /// struct boot_context is public (see "Structure Encapsulation" in
 /// docs/03-conventions.md): consumers access its fields directly.
 
-#include <contracts/display.h>
-#include <contracts/memmap.h>
+#include <display/display.h>
 #include <janus/attributes.h>
 #include <janus/types.h>
+#include <memmap/memmap.h>
 
 /// @brief Boot protocol identifier
 enum boot_protocol {
@@ -47,7 +47,7 @@ struct boot_context {
     virt_addr_t kernel_virt_base; ///< Kernel virtual base address
     struct display_info display;  ///< Display config (check display.mode for availability)
     phys_addr_t kernel_phys_end;  ///< Physical end address of kernel image
-    struct boot_memmap memmap;    ///< Physical memory map
+    struct memmap memmap;         ///< Physical memory map
 };
 
 /// @brief Initialize boot context from the active boot protocol

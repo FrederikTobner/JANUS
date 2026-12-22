@@ -31,8 +31,8 @@ extern struct limine_framebuffer_request volatile limine_framebuffer_request;
 extern struct limine_executable_address_request volatile limine_executable_address_request;
 extern struct limine_memmap_request volatile limine_memmap_request;
 
-/// Translate Limine memmap entry type to canonical enum mem_region_type.
-static enum mem_region_type limine_translate_memmap_type(u64 limine_type);
+/// Translate Limine memmap entry type to canonical enum memmap_region_type.
+static enum memmap_region_type limine_translate_memmap_type(u64 limine_type);
 
 extern char kernel_phys_start[];
 
@@ -97,7 +97,7 @@ __cold error_t boot_init(struct boot_context * boot_context)
     // Physical memory map
     struct limine_memmap_response const * memmap_response = limine_memmap_request.response;
     if (memmap_response != NULL) {
-        u64 const max_entries = BOOT_MEMMAP_MAX_ENTRIES;
+        u64 const max_entries = MEMMAP_MAX_ENTRIES;
         u64 const n = (memmap_response->entry_count < max_entries) ? memmap_response->entry_count : max_entries;
         for (u64 i = 0; i < n; i++) {
             struct limine_memmap_entry const * src = memmap_response->entries[i];
@@ -111,26 +111,26 @@ __cold error_t boot_init(struct boot_context * boot_context)
     return JANUS_OK;
 }
 
-static enum mem_region_type limine_translate_memmap_type(u64 limine_type)
+static enum memmap_region_type limine_translate_memmap_type(u64 limine_type)
 {
     switch (limine_type) {
     case LIMINE_MEMMAP_USABLE:
-        return MEM_REGION_USABLE;
+        return MEMMAP_REGION_USABLE;
     case LIMINE_MEMMAP_RESERVED:
-        return MEM_REGION_RESERVED;
+        return MEMMAP_REGION_RESERVED;
     case LIMINE_MEMMAP_ACPI_RECLAIMABLE:
-        return MEM_REGION_ACPI_RECLAIMABLE;
+        return MEMMAP_REGION_ACPI_RECLAIMABLE;
     case LIMINE_MEMMAP_ACPI_NVS:
-        return MEM_REGION_ACPI_NVS;
+        return MEMMAP_REGION_ACPI_NVS;
     case LIMINE_MEMMAP_BAD_MEMORY:
-        return MEM_REGION_BAD;
+        return MEMMAP_REGION_BAD;
     case LIMINE_MEMMAP_BOOTLOADER_RECLAIMABLE:
-        return MEM_REGION_BOOTLOADER_RECLAIMABLE;
+        return MEMMAP_REGION_BOOTLOADER_RECLAIMABLE;
     case LIMINE_MEMMAP_KERNEL_AND_MODULES:
-        return MEM_REGION_KERNEL_AND_MODULES;
+        return MEMMAP_REGION_KERNEL_AND_MODULES;
     case LIMINE_MEMMAP_FRAMEBUFFER:
-        return MEM_REGION_FRAMEBUFFER;
+        return MEMMAP_REGION_FRAMEBUFFER;
     default:
-        return MEM_REGION_RESERVED;
+        return MEMMAP_REGION_RESERVED;
     }
 }

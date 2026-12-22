@@ -28,7 +28,7 @@
 ///   - x86_64: VGA text mode or framebuffer text rendering
 ///   - aarch64: framebuffer text rendering
 
-#include <contracts/display.h>
+#include <display/display.h>
 #include <janus/types.h>
 
 /// @brief Logical text-console color indices (16-color ANSI-compatible palette).

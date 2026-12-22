@@ -29,9 +29,9 @@
 ///   phys_addr_t page = mm_pmm_alloc_page();
 ///   mm_pmm_free_page(page);
 
-#include <contracts/memmap.h>
 #include <janus/errno.h>
 #include <janus/types.h>
+#include <memmap/memmap.h>
 
 /// @brief PMM usage statistics
 struct mm_pmm_stats {
@@ -43,7 +43,7 @@ struct mm_pmm_stats {
 /// @brief Initialize the physical memory manager
 ///
 /// Must be called once, after boot_init(), before any mm_pmm_alloc_page() calls.
-/// Parses the boot memory map and marks only MEM_REGION_USABLE regions free.
+/// Parses the boot memory map and marks only MEMMAP_REGION_USABLE regions free.
 /// Bootloader-reclaimable memory is not handed out: it still holds the boot
 /// stack, the active page tables and the bootloader's responses.
 /// The kernel image and the first 1 MiB are always reserved.
@@ -53,7 +53,7 @@ struct mm_pmm_stats {
 /// @param kernel_phys_end  Physical end address of the kernel image
 /// @return JANUS_OK on success, JANUS_EINVAL if memmap is NULL,
 ///         JANUS_ENOMEM if no usable memory was found
-error_t mm_pmm_init(struct boot_memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end);
+error_t mm_pmm_init(struct memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end);
 
 /// @brief Allocate one physical page frame (4 KiB)
 ///

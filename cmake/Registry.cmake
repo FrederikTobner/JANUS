@@ -53,18 +53,15 @@ function(janus_registry_set_owner REGISTRY NAME OWNER)
 endfunction()
 
 # Validate that every dependency points to a lower layer.
-#   janus_registry_validate(REGISTRY <r> LEVELS <TYPE>=<n>... [UNRANKED_TYPES <t>...])
+#   janus_registry_validate(REGISTRY <r> LEVELS <TYPE>=<n>...)
 #
 # LEVELS assigns a level to each type. An entry may only depend on entries with
 # a strictly lower level, so dependencies within a layer are rejected too.
-# Exceptions:
-#   * dependencies on entries whose type is in UNRANKED_TYPES (e.g. contracts,
-#     which are checked by their own allowlist);
-#   * a dependency of a part on its owner (janus_registry_set_owner()).
-# A type in neither list, or a dependency that is not registered, is an error,
-# so nothing bypasses the check.
+# The one exception is a dependency of a part on its owner
+# (janus_registry_set_owner()). A type without a level, or a dependency that is
+# not registered, is an error, so nothing bypasses the check.
 function(janus_registry_validate)
-    cmake_parse_arguments(ARG "" "REGISTRY" "LEVELS;UNRANKED_TYPES" ${ARGN})
+    cmake_parse_arguments(ARG "" "REGISTRY" "LEVELS" ${ARGN})
     message(STATUS "Validating layer dependencies...")
     set(_pfx "JANUS_REG_${ARG_REGISTRY}")
     set(_names "${${_pfx}_NAMES}")
@@ -78,9 +75,6 @@ function(janus_registry_validate)
 
     foreach(name IN LISTS _names)
         set(_type "${${_pfx}_TYPE_${name}}")
-        if(_type IN_LIST ARG_UNRANKED_TYPES)
-            continue()
-        endif()
         if(NOT DEFINED _level_of_${_type})
             message(FATAL_ERROR "Registry ${ARG_REGISTRY}: '${name}' has type '${_type}', which has no level.")
         endif()
@@ -93,7 +87,7 @@ function(janus_registry_validate)
                     "so its layer cannot be checked.")
             endif()
             set(_dep_type "${${_pfx}_TYPE_${dep}}")
-            if(_dep_type IN_LIST ARG_UNRANKED_TYPES OR dep STREQUAL "${${_pfx}_OWNER_${name}}")
+            if(dep STREQUAL "${${_pfx}_OWNER_${name}}")
                 continue()
             endif()
             set(_dep_level "${_level_of_${_dep_type}}")
@@ -160,17 +154,13 @@ endfunction()
 # SHAPE_ALIAS must be one of the aliases accepted by
 # _janus_registry_mermaid_shape.
 #
-# DASHED_TYPES  — types whose incoming edges are rendered as dashed arrows.
-# LABEL_PREFIX  — CMake variable prefix used for per-node label overrides.
-#                 For each node <n>, if ${LABEL_PREFIX}_<n> is non-empty,
-#                 that value is used as the display label instead of <n>.
 # NOTE          — optional header line written above the fenced code block.
 function(janus_registry_write_diagram)
     cmake_parse_arguments(
         ARG
         ""
-        "REGISTRY;OUTPUT_FILE;NOTE;LABEL_PREFIX"
-        "DASHED_TYPES;LAYERS"
+        "REGISTRY;OUTPUT_FILE;NOTE"
+        "LAYERS"
         ${ARGN}
     )
 
@@ -207,14 +197,7 @@ function(janus_registry_write_diagram)
         string(APPEND _d "  subgraph ${_subgraph_id}[\"${_layer_label}\"]\n")
         foreach(_n ${_layer_nodes})
             _janus_registry_mermaid_id("${_n}" _id)
-            set(_label "${_n}")
-            if(ARG_LABEL_PREFIX)
-                set(_label_var "${ARG_LABEL_PREFIX}_${_n}")
-                if(${_label_var})
-                    set(_label "${${_label_var}}")
-                endif()
-            endif()
-            string(APPEND _d "    ${_id}${_open}\"${_label}\"${_close}\n")
+            string(APPEND _d "    ${_id}${_open}\"${_n}\"${_close}\n")
         endforeach()
         string(APPEND _d "  end\n")
     endforeach()
@@ -225,11 +208,7 @@ function(janus_registry_write_diagram)
         foreach(dep ${${_pfx}_DEPS_${name}})
             if(dep IN_LIST _names)
                 _janus_registry_mermaid_id("${dep}" _to)
-                if("${${_pfx}_TYPE_${dep}}" IN_LIST ARG_DASHED_TYPES)
-                    string(APPEND _d "  ${_from} -.-> ${_to}\n")
-                else()
-                    string(APPEND _d "  ${_from} --> ${_to}\n")
-                endif()
+                string(APPEND _d "  ${_from} --> ${_to}\n")
             endif()
         endforeach()
     endforeach()

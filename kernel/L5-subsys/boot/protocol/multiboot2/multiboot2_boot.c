@@ -46,11 +46,11 @@ static void const * g_mb2_info;
 static __cold void parse_framebuffer_tag(struct boot_context * boot_context,
                                          struct multiboot_tag_framebuffer const * fb);
 
-/// Translate a single Multiboot2 memory type to enum mem_region_type.
+/// Translate a single Multiboot2 memory type to enum memmap_region_type.
 ///
 ///@param mb2_type Multiboot2 memory type (from struct multiboot_mmap_entry.type)
-/// @return Canonical enum mem_region_type
-static enum mem_region_type translate_mmap_type(u32 mb2_type);
+/// @return Canonical enum memmap_region_type
+static enum memmap_region_type translate_mmap_type(u32 mb2_type);
 
 /// Parse a Multiboot2 memory-map tag and populate boot_context->memmap
 ///
@@ -149,20 +149,20 @@ static __cold void parse_framebuffer_tag(struct boot_context * boot_context,
     }
 }
 
-static enum mem_region_type translate_mmap_type(u32 mb2_type)
+static enum memmap_region_type translate_mmap_type(u32 mb2_type)
 {
     switch (mb2_type) {
     case MULTIBOOT2_MEMORY_AVAILABLE:
-        return MEM_REGION_USABLE;
+        return MEMMAP_REGION_USABLE;
     case MULTIBOOT2_MEMORY_ACPI_RECLAIMABLE:
-        return MEM_REGION_ACPI_RECLAIMABLE;
+        return MEMMAP_REGION_ACPI_RECLAIMABLE;
     case MULTIBOOT2_MEMORY_NVS:
-        return MEM_REGION_ACPI_NVS;
+        return MEMMAP_REGION_ACPI_NVS;
     case MULTIBOOT2_MEMORY_BADRAM:
-        return MEM_REGION_BAD;
+        return MEMMAP_REGION_BAD;
     case MULTIBOOT2_MEMORY_RESERVED:
     default:
-        return MEM_REGION_RESERVED;
+        return MEMMAP_REGION_RESERVED;
     }
 }
 
@@ -176,7 +176,7 @@ static __cold void parse_mmap_tag(struct boot_context * boot_context, struct mul
         return; // Invalid entry size - cannot parse memory map
     }
 
-    while (cursor + entry_size <= end && boot_context->memmap.count < BOOT_MEMMAP_MAX_ENTRIES) {
+    while (cursor + entry_size <= end && boot_context->memmap.count < MEMMAP_MAX_ENTRIES) {
         struct multiboot_mmap_entry const * src = (struct multiboot_mmap_entry const *) cursor;
         u32 const idx = boot_context->memmap.count;
         boot_context->memmap.entries[idx].base = (phys_addr_t) src->addr;

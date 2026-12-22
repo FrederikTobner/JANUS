@@ -101,9 +101,9 @@ static bool page_is_free_memory(struct boot_context const * boot, phys_addr_t pa
 
     bool inside_usable = false;
     for (u32 i = 0; i < boot->memmap.count; ++i) {
-        struct mem_region const * region = &boot->memmap.entries[i];
+        struct memmap_region const * region = &boot->memmap.entries[i];
         phys_addr_t const region_end = region->base + region->length;
-        if (region->type == MEM_REGION_USABLE) {
+        if (region->type == MEMMAP_REGION_USABLE) {
             inside_usable = inside_usable || (page >= region->base && end <= region_end);
         } else if (page < region_end && end > region->base) {
             return false; // any other region (e.g. the bootloader's stack and page tables)

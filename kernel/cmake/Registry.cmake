@@ -6,8 +6,7 @@
 #
 # Every registry type belongs to one numbered layer, and every layer lives in
 # its own directory kernel/L<n>-<name>. Dependencies may only point to a lower
-# layer (janus_validate_registry()). Contracts are shared types outside the
-# layering; their consumers are checked by janus_validate_contracts().
+# layer (janus_validate_registry()).
 
 include_guard(GLOBAL)
 
@@ -25,7 +24,6 @@ set(JANUS_KERNEL_LAYERS
     "PROTOCOL_LIB=5=L5-subsys"  # part of a subsystem (janus_register_protocol())
     "KMAIN=6=L6-kmain"
     "EXEC=7=L7-entry"
-    "CONTRACT=-=L5-subsys"      # unranked: shared types, consumers checked separately
 )
 
 # Register an entry in the kernel registry. It must be registered from the
@@ -69,21 +67,15 @@ endfunction()
 # Validate that every dependency points to a lower layer.
 function(janus_validate_registry)
     set(_levels "")
-    set(_unranked "")
     foreach(_entry IN LISTS JANUS_KERNEL_LAYERS)
         string(REPLACE "=" ";" _fields "${_entry}")
         list(GET _fields 0 _type)
         list(GET _fields 1 _level)
-        if(_level STREQUAL "-")
-            list(APPEND _unranked "${_type}")
-        else()
-            list(APPEND _levels "${_type}=${_level}")
-        endif()
+        list(APPEND _levels "${_type}=${_level}")
     endforeach()
     janus_registry_validate(
-        REGISTRY       KERNEL
-        LEVELS         ${_levels}
-        UNRANKED_TYPES ${_unranked}
+        REGISTRY KERNEL
+        LEVELS   ${_levels}
     )
 endfunction()
 
@@ -93,8 +85,6 @@ function(janus_write_mermaid_diagram OUTPUT_FILE)
         REGISTRY     KERNEL
         OUTPUT_FILE  "${OUTPUT_FILE}"
         NOTE         "> *Generated for \`${JANUS_TARGET_ARCH}\` — run \`cmake --preset <${JANUS_TARGET_ARCH}-preset>\` to regenerate.*"
-        DASHED_TYPES CONTRACT
-        LABEL_PREFIX JANUS_CONTRACT_LABEL
         LAYERS
             "L1 ASM|CYLINDER|ASM"
             "L2 Support|ROUNDED_RECT|SUPPORT"
@@ -104,7 +94,6 @@ function(janus_write_mermaid_diagram OUTPUT_FILE)
             "L5 Protocol Libraries|SUBROUTINE|PROTOCOL_LIB"
             "L6 Composition Root|RECT|KMAIN"
             "L7 Kernel Images|HEX|EXEC"
-            "Contracts|CIRCLE|CONTRACT"
     )
 endfunction()
 

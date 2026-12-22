@@ -24,11 +24,11 @@
 /// implements, and arch_console_probe() which selects and initializes
 /// the right device for the current display configuration.
 ///
-/// Depends only on contracts/display.h and janus/types.h — does NOT
+/// Depends only on display/display.h and janus/types.h — does NOT
 /// include <drivers/console.h>, avoiding the Tier-2 → Tier-1 reverse
 /// include that existed in the old arch/drivers/tty.h.
 
-#include <contracts/display.h>
+#include <display/display.h>
 #include <janus/types.h>
 
 /// @brief Operations provided by a concrete text-console device.

@@ -25,7 +25,7 @@
 /// on any architecture that supports a linear framebuffer.
 
 #include <arch/drivers/console.h>
-#include <contracts/display.h>
+#include <display/display.h>
 
 /// @brief Initialize the framebuffer console for the given display config.
 ///

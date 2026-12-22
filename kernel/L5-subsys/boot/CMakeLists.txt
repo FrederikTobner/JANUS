@@ -1,8 +1,8 @@
 # Boot subsystem: protocol-agnostic core
 janus_add_subsys(boot
     DEPENDENCIES
-        janus_contract_memmap
-        janus_contract_display
+        memmap
+        display
 )
 
 # Specific boot protocol implementations

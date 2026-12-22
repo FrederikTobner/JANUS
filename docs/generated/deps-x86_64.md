@@ -10,6 +10,8 @@ graph TD
     fmt("fmt")
     page_tables("page_tables")
     mem("mem")
+    memmap("memmap")
+    display("display")
   end
   subgraph l3_runtime["L3 Runtime"]
     kio(["kio"])
@@ -34,29 +36,27 @@ graph TD
     kernel_limine_elf{{"kernel-limine.elf"}}
     kernel_multiboot2_elf{{"kernel-multiboot2.elf"}}
   end
-  subgraph contracts["Contracts"]
-    janus_contract_memmap(("memmap"))
-    janus_contract_display(("display"))
-  end
   page_tables --> janus_asm
   kio --> fmt
   kio --> janus_asm
   kmalloc --> mem
   kmalloc --> kio
-  boot -.-> janus_contract_memmap
-  boot -.-> janus_contract_display
+  boot --> memmap
+  boot --> display
   boot_multiboot2 --> boot
   boot_limine --> boot
-  drivers -.-> janus_contract_display
+  drivers --> display
   drivers --> janus_asm
   drivers --> gfx
   interrupts --> kio
   interrupts --> janus_asm
   mm --> kio
   mm --> mem
-  mm -.-> janus_contract_memmap
+  mm --> memmap
   kmain --> drivers
   kmain --> boot
+  kmain --> display
+  kmain --> memmap
   kmain --> fmt
   kmain --> interrupts
   kmain --> kio
