@@ -34,14 +34,14 @@ KTEST(mm, page_alloc_is_page_aligned)
 
 KTEST(mm, alloc_and_free_update_stats)
 {
-    mm_pmm_stats_t before;
+    struct mm_pmm_stats before;
     mm_pmm_get_stats(&before);
     KTEST_EXPECT_EQ(before.free_pages + before.used_pages, before.total_pages);
 
     phys_addr_t const page = mm_pmm_alloc_page();
     KTEST_ASSERT_NE(page, 0);
 
-    mm_pmm_stats_t during;
+    struct mm_pmm_stats during;
     mm_pmm_get_stats(&during);
     mm_pmm_free_page(page);
 
@@ -49,7 +49,7 @@ KTEST(mm, alloc_and_free_update_stats)
     KTEST_EXPECT_EQ(during.free_pages, before.free_pages - 1);
     KTEST_EXPECT_EQ(during.used_pages, before.used_pages + 1);
 
-    mm_pmm_stats_t after;
+    struct mm_pmm_stats after;
     mm_pmm_get_stats(&after);
     KTEST_EXPECT_MEM_EQ(&after, &before, sizeof(before));
 }
@@ -73,7 +73,7 @@ KTEST(mm, batch_of_pages_is_distinct)
 {
     phys_addr_t pages[PMM_TEST_BATCH]; // every entry is set below
 
-    mm_pmm_stats_t before;
+    struct mm_pmm_stats before;
     mm_pmm_get_stats(&before);
 
     for (int i = 0; i < PMM_TEST_BATCH; ++i) {
@@ -87,7 +87,7 @@ KTEST(mm, batch_of_pages_is_distinct)
         }
     }
 
-    mm_pmm_stats_t during;
+    struct mm_pmm_stats during;
     mm_pmm_get_stats(&during);
     KTEST_EXPECT_EQ(during.free_pages, before.free_pages - PMM_TEST_BATCH);
 
@@ -97,7 +97,7 @@ KTEST(mm, batch_of_pages_is_distinct)
         }
     }
 
-    mm_pmm_stats_t after;
+    struct mm_pmm_stats after;
     mm_pmm_get_stats(&after);
     KTEST_EXPECT_EQ(after.free_pages, before.free_pages);
 }

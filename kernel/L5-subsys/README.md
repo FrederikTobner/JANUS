@@ -10,7 +10,7 @@ Architecture-specific code lives inside the owning subsystem under `arch/`, foll
 ### boot
 
 The boot subsystem bridges the gap between firmware-provided boot data and the kernel's internal representation.
-Its responsibility ends the moment `boot_init` returns a populated `boot_context_t`; everything above that boundary treats the
+Its responsibility ends the moment `boot_init` returns a populated `struct boot_context`; everything above that boundary treats the
 boot context as an immutable record of what the firmware reported.
 
 The subsystem itself compiles no code, it is an INTERFACE library that only exports it's headers.
@@ -29,7 +29,7 @@ At link time, exactly one protocol library is selected.
 The linker resolves the `boot_init` symbol to whichever protocol was compiled in.
 This means the boot protocol is a link-time decision with zero runtime overhead and no conditionals in the common kernel path, similar to how different CPU architectures are handled.
 
-Every `boot_init` implementation populates all fields of `boot_context_t` unconditionally before returning, which prevents uninitialized-read bugs in the subsystems that consume the context.
+Every `boot_init` implementation populates all fields of `struct boot_context` unconditionally before returning, which prevents uninitialized-read bugs in the subsystems that consume the context.
 
 | Protocol   | Architectures   | Entry mechanism                                                   |
 |------------|-----------------|-------------------------------------------------------------------|
@@ -56,7 +56,7 @@ Each driver exposes its public interface through `include/drivers/` and hides al
 | Console | Text terminal rendering over VGA text mode or a framebuffer    |
 
 The console generic layer owns cursor tracking, line wrapping, scrolling, and colour state.
-Architecture-specific rendering is delegated via `console_ops_t` (a vtable filled by `arch_console_probe`), which is resolved at init time to the platform's backend.
+Architecture-specific rendering is delegated via `struct console_ops` (a vtable filled by `arch_console_probe`), which is resolved at init time to the platform's backend.
 
 To add a new driver, provide the public header in `include/drivers/`, add architecture-specific implementations under `arch/<arch>/`, and add any platform-agnostic source in `src/`.
 

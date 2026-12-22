@@ -40,13 +40,13 @@
 /**
  * @brief Parsed font information.
  */
-typedef struct {
+struct psf_font {
     uint32_t width;         /**< Glyph width in pixels */
     uint32_t height;        /**< Glyph height in pixels */
     uint32_t numglyphs;     /**< Number of glyphs */
     uint32_t bytesperglyph; /**< Bytes per glyph bitmap */
     uint8_t * glyphs;       /**< Glyph bitmap data (caller must free) */
-} psf_font_t;
+};
 
 /**
  * @brief Parse PSF font data from a memory buffer.
@@ -59,13 +59,13 @@ typedef struct {
  * @param font  Output font information
  * @return 0 on success, -1 on error
  */
-int psf_parse(uint8_t const * data, size_t size, psf_font_t * font);
+int psf_parse(uint8_t const * data, size_t size, struct psf_font * font);
 
 /**
  * @brief Free resources associated with a parsed font.
  *
  * @param font Font to free
  */
-void psf_free(psf_font_t * font);
+void psf_free(struct psf_font * font);
 
 #endif /* PSF_H */

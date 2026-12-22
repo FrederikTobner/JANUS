@@ -26,32 +26,32 @@ enum assert_kind {
 
 // Each helper runs one assertion on a private context; its failure line on the serial log is expected noise.
 
-static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value);
+static void assert_true_body(struct ktest_ctx * ktest_ctx, bool * reached, int value);
 
-static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs);
+static void assert_eq_body(struct ktest_ctx * ktest_ctx, bool * reached, int lhs, int rhs);
 
-static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs);
+static void assert_ne_body(struct ktest_ctx * ktest_ctx, bool * reached, int lhs, int rhs);
 
 /// Returns 1, 2, 3, ... and counts how often it was called.
 static int count_call(int * calls);
 
 /// Both operands count their own calls; with offset 0 they are equal, otherwise not.
-static void assert_eq_counting_body(ktest_ctx_t * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset);
+static void assert_eq_counting_body(struct ktest_ctx * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset);
 
 // Every EXPECT variant fails once and execution continues past all of them.
-static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached);
+static void expect_all_failing_body(struct ktest_ctx * ktest_ctx, bool * reached);
 
 // Every check passes; nothing is recorded.
-static void all_passing_body(ktest_ctx_t * ktest_ctx);
+static void all_passing_body(struct ktest_ctx * ktest_ctx);
 
 // Runs one failing ASSERT of the given kind; it must return before *reached is set.
-static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum assert_kind kind);
+static void assert_kind_body(struct ktest_ctx * ktest_ctx, bool * reached, enum assert_kind kind);
 
-static void many_failures_body(ktest_ctx_t * ktest_ctx, int count);
+static void many_failures_body(struct ktest_ctx * ktest_ctx, int count);
 
 KTEST(selftest, passing_assert_keeps_context_clean)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     bool reached = false;
     assert_true_body(&ctx, &reached, 1);
     KTEST_ASSERT_FALSE(ctx.failed);
@@ -60,7 +60,7 @@ KTEST(selftest, passing_assert_keeps_context_clean)
 
 KTEST(selftest, failing_assert_true_marks_context_and_returns)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     bool reached = false;
     assert_true_body(&ctx, &reached, 0);
     KTEST_ASSERT_TRUE(ctx.failed);
@@ -69,7 +69,7 @@ KTEST(selftest, failing_assert_true_marks_context_and_returns)
 
 KTEST(selftest, failing_assert_eq_marks_context_and_returns)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     bool reached = false;
     assert_eq_body(&ctx, &reached, 1, 2);
     KTEST_ASSERT_TRUE(ctx.failed);
@@ -78,7 +78,7 @@ KTEST(selftest, failing_assert_eq_marks_context_and_returns)
 
 KTEST(selftest, failing_assert_ne_marks_context_and_returns)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     bool reached = false;
     assert_ne_body(&ctx, &reached, 3, 3);
     KTEST_ASSERT_TRUE(ctx.failed);
@@ -87,7 +87,7 @@ KTEST(selftest, failing_assert_ne_marks_context_and_returns)
 
 KTEST(selftest, assert_eq_evaluates_each_operand_once)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     int lhs_calls = 0;
     int rhs_calls = 0;
 
@@ -129,7 +129,7 @@ KTEST(selftest, assert_eq_accepts_common_operand_types)
 
 KTEST(selftest, failing_expects_mark_context_and_continue)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     bool reached = false;
     expect_all_failing_body(&ctx, &reached);
     KTEST_EXPECT_TRUE(ctx.failed);
@@ -139,7 +139,7 @@ KTEST(selftest, failing_expects_mark_context_and_continue)
 
 KTEST(selftest, passing_checks_keep_context_clean)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     all_passing_body(&ctx);
     KTEST_EXPECT_FALSE(ctx.failed);
     KTEST_EXPECT_EQ(ctx.failures, 0U);
@@ -148,7 +148,7 @@ KTEST(selftest, passing_checks_keep_context_clean)
 KTEST(selftest, failing_asserts_and_fail_return)
 {
     for (int kind = 0; kind < ASSERT_KIND_COUNT; ++kind) {
-        ktest_ctx_t ctx = {.failed = false};
+        struct ktest_ctx ctx = {.failed = false};
         bool reached = false;
         assert_kind_body(&ctx, &reached, (enum assert_kind) kind);
         KTEST_EXPECT_TRUE(ctx.failed);
@@ -159,25 +159,25 @@ KTEST(selftest, failing_asserts_and_fail_return)
 
 KTEST(selftest, failures_beyond_the_print_limit_still_count)
 {
-    ktest_ctx_t ctx = {.failed = false};
+    struct ktest_ctx ctx = {.failed = false};
     many_failures_body(&ctx, KTEST_MAX_REPORTED_FAILURES + 5);
     KTEST_EXPECT_TRUE(ctx.failed);
     KTEST_EXPECT_EQ(ctx.failures, (u32) (KTEST_MAX_REPORTED_FAILURES + 5));
 }
 
-static void assert_true_body(ktest_ctx_t * ktest_ctx, bool * reached, int value)
+static void assert_true_body(struct ktest_ctx * ktest_ctx, bool * reached, int value)
 {
     KTEST_ASSERT_TRUE(value);
     *reached = true;
 }
 
-static void assert_eq_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
+static void assert_eq_body(struct ktest_ctx * ktest_ctx, bool * reached, int lhs, int rhs)
 {
     KTEST_ASSERT_EQ(lhs, rhs);
     *reached = true;
 }
 
-static void assert_ne_body(ktest_ctx_t * ktest_ctx, bool * reached, int lhs, int rhs)
+static void assert_ne_body(struct ktest_ctx * ktest_ctx, bool * reached, int lhs, int rhs)
 {
     KTEST_ASSERT_NE(lhs, rhs);
     *reached = true;
@@ -188,14 +188,14 @@ static int count_call(int * calls)
     return ++*calls;
 }
 
-static void assert_eq_counting_body(ktest_ctx_t * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset)
+static void assert_eq_counting_body(struct ktest_ctx * ktest_ctx, int * lhs_calls, int * rhs_calls, int offset)
 {
     KTEST_ASSERT_EQ(count_call(lhs_calls), count_call(rhs_calls) + offset);
 }
 
 // One statement block and branch per check macro, hence the NOLINT.
 // NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
-static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached)
+static void expect_all_failing_body(struct ktest_ctx * ktest_ctx, bool * reached)
 {
     int value = 0;
     int * const pointer = &value;
@@ -213,7 +213,7 @@ static void expect_all_failing_body(ktest_ctx_t * ktest_ctx, bool * reached)
 
 // One statement block and branch per check macro, hence the NOLINT.
 // NOLINTNEXTLINE(readability-function-size,readability-function-cognitive-complexity)
-static void all_passing_body(ktest_ctx_t * ktest_ctx)
+static void all_passing_body(struct ktest_ctx * ktest_ctx)
 {
     int value = 0;
     int * const pointer = &value;
@@ -231,7 +231,7 @@ static void all_passing_body(ktest_ctx_t * ktest_ctx)
     KTEST_ASSERT_MEM_EQ("abc", "abc", 3);
 }
 
-static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum assert_kind kind)
+static void assert_kind_body(struct ktest_ctx * ktest_ctx, bool * reached, enum assert_kind kind)
 {
     int value = 0;
     int * const pointer = &value;
@@ -254,7 +254,7 @@ static void assert_kind_body(ktest_ctx_t * ktest_ctx, bool * reached, enum asser
     *reached = true;
 }
 
-static void many_failures_body(ktest_ctx_t * ktest_ctx, int count)
+static void many_failures_body(struct ktest_ctx * ktest_ctx, int count)
 {
     for (int i = 0; i < count; ++i) {
         KTEST_EXPECT_EQ(i, -1);

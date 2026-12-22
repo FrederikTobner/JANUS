@@ -29,7 +29,7 @@
 /// @brief Initialize the VGA text-mode console.
 ///
 /// @param cfg  Display configuration (mode == DISPLAY_MODE_VGA_TEXT).
-/// @return Pointer to the VGA console's console_ops_t.
-console_ops_t const * arch_vga_console_init(display_info_t const * cfg);
+/// @return Pointer to the VGA console's struct console_ops.
+struct console_ops const * arch_vga_console_init(struct display_info const * cfg);
 
 #endif /* X86_64_INTERNAL_DRIVERS_VGA_CONSOLE_H */

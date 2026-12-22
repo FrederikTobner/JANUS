@@ -34,24 +34,25 @@
 // Bytes, like the data a bootloader hands over; tags are 8-byte aligned.
 static u8 g_buffer[MB2_TEST_BUFFER_SIZE] __aligned(8);
 // Static: a boot context holds a full memory map, too big for the kernel stack.
-static boot_context_t g_context;
+static struct boot_context g_context;
 
 /// Writes tags one after another, 8-byte aligned as the specification requires.
-typedef struct {
+struct mb2_builder {
     u8 * base;
     u32 used;
-} mb2_builder_t;
+};
 
-static mb2_builder_t mb2_begin(void);
+static struct mb2_builder mb2_begin(void);
 
 /// Start a tag of the given type and size; returns where it begins.
-static u8 * mb2_tag(mb2_builder_t * builder, u32 type, u32 size);
+static u8 * mb2_tag(struct mb2_builder * builder, u32 type, u32 size);
 
 /// Add a memory map tag with @p count entries spaced @p entry_size bytes apart.
-static void mb2_mmap(mb2_builder_t * builder, u32 entry_size, multiboot_mmap_entry_t const * entries, u32 count);
+static void
+mb2_mmap(struct mb2_builder * builder, u32 entry_size, struct multiboot_mmap_entry const * entries, u32 count);
 
 /// Close the tag list with an end tag and record the total size.
-static void const * mb2_end(mb2_builder_t * builder);
+static void const * mb2_end(struct mb2_builder * builder);
 
 /// Fill the context with values the parser must overwrite.
 static void poison_context(void);
@@ -61,7 +62,7 @@ static void poison_context(void);
 
 KTEST(multiboot2, wrong_magic_is_rejected)
 {
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     void const * const info = mb2_end(&builder);
     KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, 0x12345678U, info), JANUS_ENODEV);
 }
@@ -73,15 +74,15 @@ KTEST(multiboot2, null_info_is_rejected)
 
 KTEST(multiboot2, truncated_info_is_rejected)
 {
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     void const * const info = mb2_end(&builder);
-    ((multiboot_info_t *) g_buffer)->total_size = 4; // smaller than the header itself
+    ((struct multiboot_info *) g_buffer)->total_size = 4; // smaller than the header itself
     KTEST_EXPECT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_EINVAL);
 }
 
 KTEST(multiboot2, minimal_info_resets_the_context)
 {
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     void const * const info = mb2_end(&builder);
     poison_context();
 
@@ -97,7 +98,7 @@ KTEST(multiboot2, minimal_info_resets_the_context)
 
 KTEST(multiboot2, memory_map_types_are_translated)
 {
-    static multiboot_mmap_entry_t const entries[] = {
+    static struct multiboot_mmap_entry const entries[] = {
         MMAP_ENTRY(0x0, 0x9F000, MULTIBOOT2_MEMORY_AVAILABLE),
         MMAP_ENTRY(0x9F000, 0x1000, MULTIBOOT2_MEMORY_RESERVED),
         MMAP_ENTRY(0x100000, 0x2000, MULTIBOOT2_MEMORY_ACPI_RECLAIMABLE),
@@ -105,7 +106,7 @@ KTEST(multiboot2, memory_map_types_are_translated)
         MMAP_ENTRY(0x105000, 0x4000, MULTIBOOT2_MEMORY_BADRAM),
         MMAP_ENTRY(0x109000, 0x5000, 99), // unknown types count as reserved
     };
-    static mem_region_type_t const expected[] = {
+    static enum mem_region_type const expected[] = {
         MEM_REGION_USABLE,
         MEM_REGION_RESERVED,
         MEM_REGION_ACPI_RECLAIMABLE,
@@ -115,8 +116,8 @@ KTEST(multiboot2, memory_map_types_are_translated)
     };
     u32 const count = sizeof(entries) / sizeof(entries[0]);
 
-    mb2_builder_t builder = mb2_begin();
-    mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, count);
+    struct mb2_builder builder = mb2_begin();
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, count);
     void const * const info = mb2_end(&builder);
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
@@ -131,12 +132,12 @@ KTEST(multiboot2, memory_map_types_are_translated)
 // A bootloader may use entries larger than the structure; the parser must step by entry_size.
 KTEST(multiboot2, memory_map_steps_by_entry_size)
 {
-    static multiboot_mmap_entry_t const entries[] = {
+    static struct multiboot_mmap_entry const entries[] = {
         MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE),
         MMAP_ENTRY(0x200000, 0x2000, MULTIBOOT2_MEMORY_RESERVED),
     };
 
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     mb2_mmap(&builder, 32, entries, 2);
     void const * const info = mb2_end(&builder);
 
@@ -148,9 +149,9 @@ KTEST(multiboot2, memory_map_steps_by_entry_size)
 
 KTEST(multiboot2, memory_map_with_too_small_entries_is_ignored)
 {
-    static multiboot_mmap_entry_t const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
+    static struct multiboot_mmap_entry const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
 
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     mb2_mmap(&builder, 16, entries, 1); // smaller than an entry
     void const * const info = mb2_end(&builder);
 
@@ -160,7 +161,7 @@ KTEST(multiboot2, memory_map_with_too_small_entries_is_ignored)
 
 KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
 {
-    static multiboot_mmap_entry_t entries[BOOT_MEMMAP_MAX_ENTRIES + 1];
+    static struct multiboot_mmap_entry entries[BOOT_MEMMAP_MAX_ENTRIES + 1];
     for (u32 i = 0; i < BOOT_MEMMAP_MAX_ENTRIES + 1; ++i) {
         entries[i].addr = (u64) i * 0x1000;
         entries[i].len = 0x1000;
@@ -168,8 +169,8 @@ KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
         entries[i].reserved = 0;
     }
 
-    mb2_builder_t builder = mb2_begin();
-    mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, BOOT_MEMMAP_MAX_ENTRIES + 1);
+    struct mb2_builder builder = mb2_begin();
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, BOOT_MEMMAP_MAX_ENTRIES + 1);
     void const * const info = mb2_end(&builder);
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
@@ -180,9 +181,9 @@ KTEST(multiboot2, memory_map_is_capped_at_the_maximum)
 
 KTEST(multiboot2, rgb_framebuffer_is_reported)
 {
-    mb2_builder_t builder = mb2_begin();
-    multiboot_tag_framebuffer_t * const fb = (multiboot_tag_framebuffer_t *) mb2_tag(
-        &builder, MULTIBOOT2_TAG_FRAMEBUFFER, sizeof(multiboot_tag_framebuffer_t));
+    struct mb2_builder builder = mb2_begin();
+    struct multiboot_tag_framebuffer * const fb = (struct multiboot_tag_framebuffer *) mb2_tag(
+        &builder, MULTIBOOT2_TAG_FRAMEBUFFER, sizeof(struct multiboot_tag_framebuffer));
     fb->addr = 0xFD000000ULL;
     fb->pitch = 4096;
     fb->width = 1024;
@@ -208,9 +209,9 @@ KTEST(multiboot2, rgb_framebuffer_is_reported)
 
 KTEST(multiboot2, ega_text_framebuffer_reports_vga_text)
 {
-    mb2_builder_t builder = mb2_begin();
-    multiboot_tag_framebuffer_t * const fb = (multiboot_tag_framebuffer_t *) mb2_tag(
-        &builder, MULTIBOOT2_TAG_FRAMEBUFFER, sizeof(multiboot_tag_framebuffer_t));
+    struct mb2_builder builder = mb2_begin();
+    struct multiboot_tag_framebuffer * const fb = (struct multiboot_tag_framebuffer *) mb2_tag(
+        &builder, MULTIBOOT2_TAG_FRAMEBUFFER, sizeof(struct multiboot_tag_framebuffer));
     fb->fb_type = MULTIBOOT2_FRAMEBUFFER_TYPE_EGA_TEXT;
     void const * const info = mb2_end(&builder);
 
@@ -220,11 +221,11 @@ KTEST(multiboot2, ega_text_framebuffer_reports_vga_text)
 
 KTEST(multiboot2, unknown_tags_are_skipped)
 {
-    static multiboot_mmap_entry_t const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
+    static struct multiboot_mmap_entry const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
 
-    mb2_builder_t builder = mb2_begin();
+    struct mb2_builder builder = mb2_begin();
     (void) mb2_tag(&builder, MULTIBOOT2_TAG_BOOT_CMD_LINE, 13); // unaligned size: the next tag starts at 16
-    mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, 1);
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, 1);
     void const * const info = mb2_end(&builder);
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, info), JANUS_OK);
@@ -234,8 +235,8 @@ KTEST(multiboot2, unknown_tags_are_skipped)
 // Such a tag would never advance the cursor; the parser must reject it, not loop forever.
 KTEST(multiboot2, tag_smaller_than_its_header_is_rejected)
 {
-    mb2_builder_t builder = mb2_begin();
-    multiboot_tag_t * const tag = (multiboot_tag_t *) mb2_tag(&builder, MULTIBOOT2_TAG_BOOT_CMD_LINE, 8);
+    struct mb2_builder builder = mb2_begin();
+    struct multiboot_tag * const tag = (struct multiboot_tag *) mb2_tag(&builder, MULTIBOOT2_TAG_BOOT_CMD_LINE, 8);
     void const * const info = mb2_end(&builder);
     tag->size = 4;
 
@@ -244,54 +245,55 @@ KTEST(multiboot2, tag_smaller_than_its_header_is_rejected)
 
 KTEST(multiboot2, missing_end_tag_stops_at_total_size)
 {
-    static multiboot_mmap_entry_t const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
+    static struct multiboot_mmap_entry const entries[] = {MMAP_ENTRY(0x100000, 0x1000, MULTIBOOT2_MEMORY_AVAILABLE)};
 
-    mb2_builder_t builder = mb2_begin();
-    mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, 1);
+    struct mb2_builder builder = mb2_begin();
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, 1);
     // A second memory map tag lies past total_size and must not be read.
     u32 const total_size = builder.used;
-    mb2_mmap(&builder, sizeof(multiboot_mmap_entry_t), entries, 1);
-    ((multiboot_info_t *) g_buffer)->total_size = total_size;
+    mb2_mmap(&builder, sizeof(struct multiboot_mmap_entry), entries, 1);
+    ((struct multiboot_info *) g_buffer)->total_size = total_size;
 
     KTEST_ASSERT_EQ(boot_multiboot2_parse_info(&g_context, MULTIBOOT2_BOOTLOADER_MAGIC, g_buffer), JANUS_OK);
     KTEST_EXPECT_EQ(g_context.memmap.count, 1U);
 }
 
-static mb2_builder_t mb2_begin(void)
+static struct mb2_builder mb2_begin(void)
 {
-    mb2_builder_t const builder = {.base = g_buffer, .used = sizeof(multiboot_info_t)};
-    multiboot_info_t * const info = (multiboot_info_t *) g_buffer;
+    struct mb2_builder const builder = {.base = g_buffer, .used = sizeof(struct multiboot_info)};
+    struct multiboot_info * const info = (struct multiboot_info *) g_buffer;
     info->reserved = 0;
     return builder;
 }
 
-static u8 * mb2_tag(mb2_builder_t * builder, u32 type, u32 size)
+static u8 * mb2_tag(struct mb2_builder * builder, u32 type, u32 size)
 {
     u8 * const tag_start = builder->base + builder->used;
-    multiboot_tag_t * const tag = (multiboot_tag_t *) tag_start;
+    struct multiboot_tag * const tag = (struct multiboot_tag *) tag_start;
     tag->type = type;
     tag->size = size;
     builder->used += (size + 7U) & ~7U;
     return tag_start;
 }
 
-static void mb2_mmap(mb2_builder_t * builder, u32 entry_size, multiboot_mmap_entry_t const * entries, u32 count)
+static void
+mb2_mmap(struct mb2_builder * builder, u32 entry_size, struct multiboot_mmap_entry const * entries, u32 count)
 {
-    u32 const size = (u32) sizeof(multiboot_tag_mmap_t) + (count * entry_size);
-    multiboot_tag_mmap_t * const tag = (multiboot_tag_mmap_t *) mb2_tag(builder, MULTIBOOT2_TAG_MMAP, size);
+    u32 const size = (u32) sizeof(struct multiboot_tag_mmap) + (count * entry_size);
+    struct multiboot_tag_mmap * const tag = (struct multiboot_tag_mmap *) mb2_tag(builder, MULTIBOOT2_TAG_MMAP, size);
     tag->entry_size = entry_size;
     tag->entry_version = 0;
     u8 * cursor = (u8 *) tag->entries;
     for (u32 i = 0; i < count; ++i) {
-        *(multiboot_mmap_entry_t *) cursor = entries[i];
+        *(struct multiboot_mmap_entry *) cursor = entries[i];
         cursor += entry_size;
     }
 }
 
-static void const * mb2_end(mb2_builder_t * builder)
+static void const * mb2_end(struct mb2_builder * builder)
 {
-    (void) mb2_tag(builder, MULTIBOOT2_TAG_TYPE_END, sizeof(multiboot_tag_t));
-    ((multiboot_info_t *) builder->base)->total_size = builder->used;
+    (void) mb2_tag(builder, MULTIBOOT2_TAG_TYPE_END, sizeof(struct multiboot_tag));
+    ((struct multiboot_info *) builder->base)->total_size = builder->used;
     return builder->base;
 }
 

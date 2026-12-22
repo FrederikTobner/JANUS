@@ -52,7 +52,7 @@
 /// Boot context populated by boot_init(). Static rather than on the boot stack:
 /// it holds the full memory map (several KiB), and kmain_boot_context() hands it
 /// out after kernel_main() has moved on to the ktest run.
-static boot_context_t g_boot_context;
+static struct boot_context g_boot_context;
 
 /// @brief Main kernel entry point (in C)
 ///
@@ -66,7 +66,7 @@ static boot_context_t g_boot_context;
 /// each subsystem initializer.
 __noreturn void kernel_main(void)
 {
-    boot_context_t * const boot_context = &g_boot_context;
+    struct boot_context * const boot_context = &g_boot_context;
     if (boot_init(boot_context) != JANUS_OK) {
         kpanic("boot_init failed — cannot continue");
     }
@@ -84,7 +84,7 @@ __noreturn void kernel_main(void)
     if (pmm_err != JANUS_OK) {
         kpanic("mm_pmm_init failed: %d", pmm_err);
     }
-    mm_pmm_stats_t pmm_stats;
+    struct mm_pmm_stats pmm_stats;
     mm_pmm_get_stats(&pmm_stats);
     kprintf("Physical Memory Manager: %llu MiB free\n",
             (unsigned long long) (pmm_stats.free_pages * PAGE_SIZE / (1024ULL * 1024ULL)));
@@ -103,7 +103,7 @@ __noreturn void kernel_main(void)
 #endif
 }
 
-boot_context_t const * kmain_boot_context(void)
+struct boot_context const * kmain_boot_context(void)
 {
     return &g_boot_context;
 }

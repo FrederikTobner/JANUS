@@ -29,11 +29,11 @@
 static bool g_serial_active = false;
 static bool g_console_active = false;
 
-static __cold bool init_serial(boot_context_t const * boot_context);
-static __cold bool init_console(boot_context_t const * boot_context, bool serial_available);
+static __cold bool init_serial(struct boot_context const * boot_context);
+static __cold bool init_console(struct boot_context const * boot_context, bool serial_available);
 static void output_sink_putc(char c);
 
-__cold void kmain_output_sink_init(boot_context_t const * boot_context)
+__cold void kmain_output_sink_init(struct boot_context const * boot_context)
 {
     bool serial_available = init_serial(boot_context);
     bool console_available = init_console(boot_context, serial_available);
@@ -45,7 +45,7 @@ __cold void kmain_output_sink_init(boot_context_t const * boot_context)
     }
 }
 
-static __cold bool init_serial(boot_context_t const * boot_context)
+static __cold bool init_serial(struct boot_context const * boot_context)
 {
     if (drivers_serial_init(
             boot_context->hhdm_offset, boot_context->kernel_phys_base, boot_context->kernel_virt_base) != JANUS_OK) {
@@ -55,7 +55,7 @@ static __cold bool init_serial(boot_context_t const * boot_context)
     return true;
 }
 
-static __cold bool init_console(boot_context_t const * boot_context, bool serial_available)
+static __cold bool init_console(struct boot_context const * boot_context, bool serial_available)
 {
     if (boot_context->display.mode == DISPLAY_MODE_VGA_TEXT || boot_context->display.mode == DISPLAY_MODE_FRAMEBUFFER) {
         if (drivers_console_init(&boot_context->display) != JANUS_OK) {

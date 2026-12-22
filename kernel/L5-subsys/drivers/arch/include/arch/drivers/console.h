@@ -20,7 +20,7 @@
 /// @file arch/drivers/console.h
 /// @brief Architecture console contract (Tier 2).
 ///
-/// Declares the console_ops_t vtable that each concrete console device
+/// Declares the struct console_ops vtable that each concrete console device
 /// implements, and arch_console_probe() which selects and initializes
 /// the right device for the current display configuration.
 ///
@@ -35,7 +35,7 @@
 ///
 /// Coordinates are character cells; colors are 0–15 palette indices
 /// compatible with the ANSI/VGA 16-color scheme.
-typedef struct {
+struct console_ops {
     /// Write character @p c at cell (@p x, @p y) with given colors.
     void (*put_cell)(u16 x, u16 y, char c, u8 fg, u8 bg);
     /// Scroll the display up one row; fill the new bottom row with @p bg.
@@ -46,7 +46,7 @@ typedef struct {
     void (*set_cursor)(u16 x, u16 y);
     /// Return the display size in character cells.
     void (*get_size)(u16 * width, u16 * height);
-} console_ops_t;
+};
 
 /// @brief Probe and initialize a console for the given display configuration.
 ///
@@ -54,7 +54,7 @@ typedef struct {
 /// if @p cfg->mode is not supported on this architecture.
 ///
 /// @param cfg  Display configuration from the boot context.
-/// @return Pointer to initialized console_ops_t, or NULL on failure.
-console_ops_t const * arch_console_probe(display_info_t const * cfg);
+/// @return Pointer to initialized struct console_ops, or NULL on failure.
+struct console_ops const * arch_console_probe(struct display_info const * cfg);
 
 #endif /* ARCH_DRIVERS_CONSOLE_H */

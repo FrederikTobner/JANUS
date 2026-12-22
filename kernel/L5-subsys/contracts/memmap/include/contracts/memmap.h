@@ -42,7 +42,7 @@
 ///
 /// Values mirror the Limine memory map types for directness; Multiboot2
 /// types are translated at parse time.
-typedef enum {
+enum mem_region_type {
     MEM_REGION_USABLE = 0,             ///< General-purpose usable RAM
     MEM_REGION_RESERVED,               ///< Reserved — must not be touched
     MEM_REGION_ACPI_RECLAIMABLE,       ///< ACPI tables — usable after ACPI init
@@ -51,19 +51,19 @@ typedef enum {
     MEM_REGION_BOOTLOADER_RECLAIMABLE, ///< Boot stack, page tables, responses — still in use
     MEM_REGION_KERNEL_AND_MODULES,     ///< Kernel image and loaded modules
     MEM_REGION_FRAMEBUFFER,            ///< Framebuffer memory
-} mem_region_type_t;
+};
 
 /// @brief A single physical memory region
-typedef struct {
-    phys_addr_t base;       ///< Physical start address (page-aligned)
-    u64 length;             ///< Length in bytes (page-aligned)
-    mem_region_type_t type; ///< Region type
-} mem_region_t;
+struct mem_region {
+    phys_addr_t base;          ///< Physical start address (page-aligned)
+    u64 length;                ///< Length in bytes (page-aligned)
+    enum mem_region_type type; ///< Region type
+};
 
 /// @brief Physical memory map populated at boot time
-typedef struct {
-    mem_region_t entries[BOOT_MEMMAP_MAX_ENTRIES]; ///< Region array
-    u32 count;                                     ///< Number of valid entries
-} boot_memmap_t;
+struct boot_memmap {
+    struct mem_region entries[BOOT_MEMMAP_MAX_ENTRIES]; ///< Region array
+    u32 count;                                          ///< Number of valid entries
+};
 
 #endif /* CONTRACTS_MEMMAP_H */

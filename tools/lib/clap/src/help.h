@@ -28,10 +28,10 @@
 
 /// @brief Print help for @p parser to stdout, then exit(0).
 /// @param parser Parser descriptor.
-void clap_print_help(clap_parser_t const * parser);
+void clap_print_help(struct clap_parser const * parser);
 
 /// @brief Print version for @p parser to stdout, then exit(0).
 /// @param parser Parser descriptor.
-void clap_print_version(clap_parser_t const * parser);
+void clap_print_version(struct clap_parser const * parser);
 
 #endif /* CLAP_HELP_H */

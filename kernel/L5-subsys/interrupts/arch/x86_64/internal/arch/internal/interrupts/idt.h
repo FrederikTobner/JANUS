@@ -24,7 +24,7 @@
 #include <janus/types.h>
 
 /// @brief One 16-byte x86_64 IDT (Interrupt Descriptor Table) gate descriptor.
-typedef struct {
+struct idt_entry {
     u16 offset_low;  ///< Bits [15:0] of the handler address
     u16 selector;    ///< Code-segment selector for the handler
     u8 ist;          ///< Bits [2:0] IST (Interrupt Stack Table) index (0 = none)
@@ -32,13 +32,13 @@ typedef struct {
     u16 offset_mid;  ///< Bits [31:16] of the handler address
     u32 offset_high; ///< Bits [63:32] of the handler address
     u32 reserved;    ///< Reserved, must be zero
-} __packed idt_entry_t;
+} __packed;
 
 /// @brief Pseudo-descriptor operand for LIDT (loads the IDT register).
-typedef struct {
+struct idt_ptr {
     u16 limit; ///< Size of the table in bytes minus one
     u64 base;  ///< Linear address of the first IDT entry
-} __packed idt_ptr_t;
+} __packed;
 
 /// Number of vectors in the IDT.
 #define IDT_ENTRIES          256
@@ -50,7 +50,7 @@ typedef struct {
 /// 1-based in the gate's ist field; selects tss.ist[0].
 #define IDT_IST_DOUBLE_FAULT 1
 
-STATIC_ASSERT(sizeof(idt_entry_t) == 16, "IDT entry must be 16 bytes");
-STATIC_ASSERT(sizeof(idt_ptr_t) == 10, "IDT pointer must be 10 bytes");
+STATIC_ASSERT(sizeof(struct idt_entry) == 16, "IDT entry must be 16 bytes");
+STATIC_ASSERT(sizeof(struct idt_ptr) == 10, "IDT pointer must be 10 bytes");
 
 #endif /* X86_64_IMPL_INTERRUPTS_IDT_H */

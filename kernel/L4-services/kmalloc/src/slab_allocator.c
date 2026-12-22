@@ -37,7 +37,6 @@
 /// @brief Usable bytes in a slab page after accounting for the slab header
 #define KMALLOC_PAGE_USABLE (PAGE_SIZE - KMALLOC_SLAB_HDR) // 4096 - 48 = 4048 bytes usable for objects
 
-typedef struct kmalloc_slab kmalloc_slab_t;
 struct kmalloc_slab {
     /// @brief Magic number for slab validation
     u64 magic;
@@ -48,21 +47,21 @@ struct kmalloc_slab {
     /// @brief Total number of objects in the slab
     u16 total_count;
     /// @brief Pointer to the previous slab in the linked list
-    kmalloc_slab_t * previous;
+    struct kmalloc_slab * previous;
     /// @brief Pointer to the next slab in the linked list
-    kmalloc_slab_t * next;
+    struct kmalloc_slab * next;
     /// @brief Pointer to the free list of objects in the slab
     void * free_list;
     /// @brief Physical address of the backing physical page for the slab
     phys_addr_t phys_addr;
 };
 
-typedef struct {
+struct kmalloc_cache {
     /// @brief Size of each object in the cache
     u32 object_size;
     /// @brief Heap of slabs that have a free object
-    kmalloc_slab_t * partial;
-} kmalloc_cache_t;
+    struct kmalloc_slab * partial;
+};
 
 static u32 const g_class_sizes[] = {
     16,
@@ -82,8 +81,8 @@ static u32 const g_class_sizes[] = {
 // Maximum allocation size supported by the slab allocator. This is equal to the usable bytes in a single page.
 #define KMALLOC_MAX_SIZE    KMALLOC_PAGE_USABLE
 
-static kmalloc_cache_t g_caches[KMALLOC_NUM_CLASSES];
-static kmalloc_stats_t g_stats;
+static struct kmalloc_cache g_caches[KMALLOC_NUM_CLASSES];
+static struct kmalloc_stats g_stats;
 static u64 g_hhdm_offset;
 static bool g_initialized;
 static kmalloc_page_alloc_fn g_page_alloc;
@@ -99,23 +98,23 @@ static u32 kmalloc_size_to_class(u32 size);
 /// match any class.
 /// @param slab The slab to check
 /// @return The index of the size class, or KMALLOC_NUM_CLASSES if the slab's object size does not match any class
-static u32 kmalloc_class_of_slab(kmalloc_slab_t const * slab);
+static u32 kmalloc_class_of_slab(struct kmalloc_slab const * slab);
 
 /// @brief Grow the given cache by allocating a new slab page and initializing its free list. Returns NULL if allocation
 /// fails.
 /// @param cache The cache to grow
 /// @return A pointer to the new slab, or NULL if allocation fails
-static kmalloc_slab_t * kmalloc_grow(kmalloc_cache_t * cache);
+static struct kmalloc_slab * kmalloc_grow(struct kmalloc_cache * cache);
 
 /// @brief Push a slab onto the cache's partial list. The slab must have at least one free object.
 /// @param cache The cache to push the slab onto
 /// @param slab The slab to push
-static void kmalloc_partial_push(kmalloc_cache_t * cache, kmalloc_slab_t * slab);
+static void kmalloc_partial_push(struct kmalloc_cache * cache, struct kmalloc_slab * slab);
 
 /// @brief Remove a slab from the cache's partial list. The slab must be in the list.
 /// @param cache The cache to remove the slab from
 /// @param slab The slab to remove
-static void kmalloc_partial_remove(kmalloc_cache_t * cache, kmalloc_slab_t * slab);
+static void kmalloc_partial_remove(struct kmalloc_cache * cache, struct kmalloc_slab * slab);
 
 void kmalloc_register_page_source(kmalloc_page_alloc_fn alloc_fn, kmalloc_page_free_fn free_fn)
 {
@@ -157,9 +156,9 @@ void * kmalloc(u64 size)
     }
 
     u32 class_index = kmalloc_size_to_class((u32) size);
-    kmalloc_cache_t * cache = &g_caches[class_index];
+    struct kmalloc_cache * cache = &g_caches[class_index];
 
-    kmalloc_slab_t * slab = cache->partial;
+    struct kmalloc_slab * slab = cache->partial;
     if (slab == NULL) {
         slab = kmalloc_grow(cache);
         if (slab == NULL) {
@@ -189,7 +188,7 @@ void kfree(void * ptr)
         return;
     }
 
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) PAGE_ALIGN_DOWN((u64) ptr);
+    struct kmalloc_slab * slab = (struct kmalloc_slab *) PAGE_ALIGN_DOWN((u64) ptr);
     if (slab->magic != KMALLOC_SLAB_MAGIC) {
         kpanic("kfree: invalid pointer or corrupted slab");
     }
@@ -202,7 +201,7 @@ void kfree(void * ptr)
     g_stats.bytes_in_use -= slab->object_size;
     g_stats.free_count++;
 
-    kmalloc_cache_t * cache = &g_caches[kmalloc_class_of_slab(slab)];
+    struct kmalloc_cache * cache = &g_caches[kmalloc_class_of_slab(slab)];
     if (was_full) {
         kmalloc_partial_push(cache, slab);
     }
@@ -227,7 +226,7 @@ void * krealloc(void * ptr, u64 new_size)
         return NULL;
     }
 
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) PAGE_ALIGN_DOWN((u64) ptr);
+    struct kmalloc_slab * slab = (struct kmalloc_slab *) PAGE_ALIGN_DOWN((u64) ptr);
     if (slab->magic != KMALLOC_SLAB_MAGIC) {
         kpanic("krealloc: invalid pointer or corrupted slab");
     }
@@ -260,7 +259,7 @@ void * kcalloc(u64 size)
     return ptr;
 }
 
-void kmalloc_get_stats(kmalloc_stats_t * stats)
+void kmalloc_get_stats(struct kmalloc_stats * stats)
 {
     if (stats == NULL) {
         return;
@@ -268,7 +267,7 @@ void kmalloc_get_stats(kmalloc_stats_t * stats)
     *stats = g_stats;
 }
 
-static u32 kmalloc_class_of_slab(kmalloc_slab_t const * slab)
+static u32 kmalloc_class_of_slab(struct kmalloc_slab const * slab)
 {
     for (u32 i = 0; i < KMALLOC_NUM_CLASSES; ++i) {
         if (slab->object_size == g_class_sizes[i]) {
@@ -279,7 +278,7 @@ static u32 kmalloc_class_of_slab(kmalloc_slab_t const * slab)
     return KMALLOC_NUM_CLASSES; // Should never reach here
 }
 
-static void kmalloc_partial_push(kmalloc_cache_t * cache, kmalloc_slab_t * slab)
+static void kmalloc_partial_push(struct kmalloc_cache * cache, struct kmalloc_slab * slab)
 {
     slab->next = cache->partial;
     if (cache->partial != NULL) {
@@ -289,7 +288,7 @@ static void kmalloc_partial_push(kmalloc_cache_t * cache, kmalloc_slab_t * slab)
     cache->partial = slab;
 }
 
-static void kmalloc_partial_remove(kmalloc_cache_t * cache, kmalloc_slab_t * slab)
+static void kmalloc_partial_remove(struct kmalloc_cache * cache, struct kmalloc_slab * slab)
 {
     if (slab->previous != NULL) {
         slab->previous->next = slab->next;
@@ -314,7 +313,7 @@ static u32 kmalloc_size_to_class(u32 size)
     return KMALLOC_NUM_CLASSES;
 }
 
-static kmalloc_slab_t * kmalloc_grow(kmalloc_cache_t * cache)
+static struct kmalloc_slab * kmalloc_grow(struct kmalloc_cache * cache)
 {
     u32 const count = (u32) (KMALLOC_PAGE_USABLE / cache->object_size);
     if (count == 0) {
@@ -326,7 +325,7 @@ static kmalloc_slab_t * kmalloc_grow(kmalloc_cache_t * cache)
         return NULL; // Out of physical memory
     }
 
-    kmalloc_slab_t * slab = (kmalloc_slab_t *) (g_hhdm_offset + phys_page);
+    struct kmalloc_slab * slab = (struct kmalloc_slab *) (g_hhdm_offset + phys_page);
 
     slab->magic = KMALLOC_SLAB_MAGIC;
     slab->object_size = cache->object_size;

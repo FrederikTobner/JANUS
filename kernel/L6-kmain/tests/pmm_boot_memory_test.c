@@ -35,17 +35,17 @@ static phys_addr_t g_rejected[PMM_BOOT_TEST_MAX_REJECTED];
 
 /// Whether the page at @p page may be handed out: it lies entirely inside a
 /// usable region, overlaps no other region, and is not part of the kernel image.
-static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page);
+static bool page_is_free_memory(struct boot_context const * boot, phys_addr_t page);
 
 // Allocates until the PMM runs out. A page is checked before it is written: if
 // the PMM hands out memory that is still in use, writing to it could destroy the
 // running stack or page tables.
 KTEST(pmm_boot, every_page_handed_out_is_free_memory)
 {
-    boot_context_t const * const boot = kmain_boot_context();
+    struct boot_context const * const boot = kmain_boot_context();
     u64 const hhdm = boot->hhdm_offset;
 
-    mm_pmm_stats_t before;
+    struct mm_pmm_stats before;
     mm_pmm_get_stats(&before);
 
     phys_addr_t chain = 0; // accepted pages, linked through their first word
@@ -77,7 +77,7 @@ KTEST(pmm_boot, every_page_handed_out_is_free_memory)
         mm_pmm_free_page(g_rejected[i]);
     }
 
-    mm_pmm_stats_t after;
+    struct mm_pmm_stats after;
     mm_pmm_get_stats(&after);
     KTEST_EXPECT_EQ(after.free_pages, before.free_pages);
 
@@ -92,7 +92,7 @@ KTEST(pmm_boot, every_page_handed_out_is_free_memory)
     KTEST_EXPECT_EQ(allocated, before.free_pages); // ran out exactly when the stats said
 }
 
-static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page)
+static bool page_is_free_memory(struct boot_context const * boot, phys_addr_t page)
 {
     phys_addr_t const end = page + PAGE_SIZE;
     if (page < boot->kernel_phys_end && end > boot->kernel_phys_base) {
@@ -101,7 +101,7 @@ static bool page_is_free_memory(boot_context_t const * boot, phys_addr_t page)
 
     bool inside_usable = false;
     for (u32 i = 0; i < boot->memmap.count; ++i) {
-        mem_region_t const * region = &boot->memmap.entries[i];
+        struct mem_region const * region = &boot->memmap.entries[i];
         phys_addr_t const region_end = region->base + region->length;
         if (region->type == MEM_REGION_USABLE) {
             inside_usable = inside_usable || (page >= region->base && end <= region_end);

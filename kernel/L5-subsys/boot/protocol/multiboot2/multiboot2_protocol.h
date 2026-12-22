@@ -23,9 +23,10 @@
 /// Constants and structures for the Multiboot2 protocol.
 /// See: https://www.gnu.org/software/grub/manual/multiboot2/multiboot.html
 
-#include <boot/context.h>
 #include <janus/attributes.h>
 #include <janus/types.h>
+
+struct boot_context;
 
 /// Multiboot2 magic value passed by bootloader in EAX
 #define MULTIBOOT2_BOOTLOADER_MAGIC             0x36d76289
@@ -69,25 +70,25 @@
 #define MULTIBOOT2_TAG_LOAD_BASE_ADDR           21
 
 /// Multiboot2 information structure header (passed by the bootloader)
-typedef struct {
+struct multiboot_info {
     u32 total_size;
     u32 reserved;
     // Followed by tags
-} __packed multiboot_info_t;
+} __packed;
 
 /// Common tag structure
-typedef struct {
+struct multiboot_tag {
     u32 type;
     u32 size;
-} __packed multiboot_tag_t;
+} __packed;
 
 /// Basic memory information tag
-typedef struct {
+struct multiboot_tag_basic_meminfo {
     u32 type;
     u32 size;
     u32 mem_lower;
     u32 mem_upper;
-} __packed multiboot_tag_basic_meminfo_t;
+} __packed;
 
 /// Memory map entry type constants (Multiboot2 spec §3.6.8)
 #define MULTIBOOT2_MEMORY_AVAILABLE        1 ///< Usable RAM
@@ -97,21 +98,21 @@ typedef struct {
 #define MULTIBOOT2_MEMORY_BADRAM           5 ///< Defective memory
 
 /// Memory map entry
-typedef struct {
+struct multiboot_mmap_entry {
     u64 addr;
     u64 len;
     u32 type;
     u32 reserved;
-} __packed multiboot_mmap_entry_t;
+} __packed;
 
 /// Memory map tag
-typedef struct {
+struct multiboot_tag_mmap {
     u32 type;
     u32 size;
     u32 entry_size;
     u32 entry_version;
-    multiboot_mmap_entry_t entries[];
-} __packed multiboot_tag_mmap_t;
+    struct multiboot_mmap_entry entries[];
+} __packed;
 
 /// Framebuffer type constants (fb_type field)
 #define MULTIBOOT2_FRAMEBUFFER_TYPE_INDEXED  0
@@ -119,7 +120,7 @@ typedef struct {
 #define MULTIBOOT2_FRAMEBUFFER_TYPE_EGA_TEXT 2
 
 /// Framebuffer tag
-typedef struct {
+struct multiboot_tag_framebuffer {
     u32 type;
     u32 size;
     u64 addr;
@@ -136,39 +137,39 @@ typedef struct {
     u8 green_mask_size;
     u8 blue_field_position;
     u8 blue_mask_size;
-} __packed multiboot_tag_framebuffer_t;
+} __packed;
 
 /// Boot command line tag
-typedef struct {
+struct multiboot_tag_string {
     u32 type;
     u32 size;
     char string[];
-} __packed multiboot_tag_string_t;
+} __packed;
 
 /// Module tag
-typedef struct {
+struct multiboot_tag_module {
     u32 type;
     u32 size;
     u32 mod_start;
     u32 mod_end;
     char cmdline[];
-} __packed multiboot_tag_module_t;
+} __packed;
 
 /// Get the first tag from multiboot info
-static __always_inline __pure multiboot_tag_t * multiboot_first_tag(multiboot_info_t * info)
+static __always_inline __pure struct multiboot_tag * multiboot_first_tag(struct multiboot_info * info)
 {
-    return (multiboot_tag_t *) ((u8 *) info + 8);
+    return (struct multiboot_tag *) ((u8 *) info + 8);
 }
 
 /// Get the next tag (8-byte aligned)
-static __always_inline __pure multiboot_tag_t * multiboot_next_tag(multiboot_tag_t * tag)
+static __always_inline __pure struct multiboot_tag * multiboot_next_tag(struct multiboot_tag * tag)
 {
     u32 size = (tag->size + 7) & ~7u;
-    return (multiboot_tag_t *) ((u8 *) tag + size);
+    return (struct multiboot_tag *) ((u8 *) tag + size);
 }
 
 /// Check if tag is the end tag
-static __always_inline __pure bool multiboot_is_end_tag(multiboot_tag_t * tag)
+static __always_inline __pure bool multiboot_is_end_tag(struct multiboot_tag * tag)
 {
     return tag->type == MULTIBOOT2_TAG_TYPE_END && tag->size == 8;
 }
@@ -188,6 +189,6 @@ static __always_inline __pure bool multiboot_is_end_tag(multiboot_tag_t * tag)
 /// @param info         Multiboot2 information structure
 /// @return JANUS_OK on success, JANUS_ENODEV for a wrong magic value,
 ///         JANUS_EINVAL for a NULL or malformed info structure
-error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info);
+error_t boot_multiboot2_parse_info(struct boot_context * boot_context, u32 magic, void const * info);
 
 #endif /* JANUS_MULTIBOOT2_PROTOCOL_H */

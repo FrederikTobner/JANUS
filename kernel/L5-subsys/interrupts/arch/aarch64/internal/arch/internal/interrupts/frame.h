@@ -51,7 +51,7 @@
 /// registers, and finally the synthesised source index.
 /// The dispatcher treats the saved stack region as this struct.
 /// Do not reorder without updating vector_table.S in lockstep.
-typedef struct {
+struct interrupt_frame {
     u64 x[31];  ///< General-purpose registers x0..x30 (x30 = LR)
     u64 sp;     ///< Interrupted stack pointer (SP_EL1 at fault time)
     u64 elr;    ///< ELR_EL1  — preferred return address (faulting PC)
@@ -59,17 +59,17 @@ typedef struct {
     u64 esr;    ///< ESR_EL1  — syndrome (EC[31:26] | ISS)
     u64 far;    ///< FAR_EL1  — faulting address (valid for abort/alignment EC)
     u64 source; ///< Entry-source index 0..15 (group * 4 + type)
-} interrupt_frame_t;
+};
 
-STATIC_ASSERT(__offsetof(interrupt_frame_t, x) == FRAME_OFF_X0, "x0 offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, sp) == FRAME_OFF_SP, "sp offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, elr) == FRAME_OFF_ELR, "elr offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, spsr) == FRAME_OFF_SPSR, "spsr offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, esr) == FRAME_OFF_ESR, "esr offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, far) == FRAME_OFF_FAR, "far offset mismatch");
-STATIC_ASSERT(__offsetof(interrupt_frame_t, source) == FRAME_OFF_SOURCE, "source offset mismatch");
-STATIC_ASSERT(sizeof(interrupt_frame_t) == 296, "frame must be 37 u64 slots");
-STATIC_ASSERT(AARCH64_FRAME_SIZE >= sizeof(interrupt_frame_t), "reserved frame must fit struct");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, x) == FRAME_OFF_X0, "x0 offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, sp) == FRAME_OFF_SP, "sp offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, elr) == FRAME_OFF_ELR, "elr offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, spsr) == FRAME_OFF_SPSR, "spsr offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, esr) == FRAME_OFF_ESR, "esr offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, far) == FRAME_OFF_FAR, "far offset mismatch");
+STATIC_ASSERT(__offsetof(struct interrupt_frame, source) == FRAME_OFF_SOURCE, "source offset mismatch");
+STATIC_ASSERT(sizeof(struct interrupt_frame) == 296, "frame must be 37 u64 slots");
+STATIC_ASSERT(AARCH64_FRAME_SIZE >= sizeof(struct interrupt_frame), "reserved frame must fit struct");
 // Guards the size of the reserved frame against the struct size.
 STATIC_ASSERT((AARCH64_FRAME_SIZE % 16) == 0, "frame size must be 16-byte aligned");
 

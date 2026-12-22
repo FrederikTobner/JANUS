@@ -51,17 +51,17 @@ STATIC_ASSERT(ENTRIES_PER_TABLE * sizeof(u64) == PAGE_SIZE, "a page table must f
 #endif
 #define PAGE_TABLE_POOL_SIZE JANUS_PAGE_TABLE_POOL_SIZE
 
-typedef struct {
+struct mmu_state {
     u64 hhdm_offset;
     u64 kernel_phys_base;
     u64 kernel_virt_base;
     u32 pool_next;
     virt_addr_t mmio_virt_next;
     bool initialized;
-} mmu_state_t;
+};
 
 static u64 g_page_table_pool[PAGE_TABLE_POOL_SIZE][ENTRIES_PER_TABLE] __aligned(PAGE_SIZE);
-static mmu_state_t g_mmu;
+static struct mmu_state g_mmu;
 
 static phys_addr_t mmu_virtual_to_physical_address(virt_addr_t virt);
 static virt_addr_t mmu_physical_to_virtual_address(phys_addr_t phys);

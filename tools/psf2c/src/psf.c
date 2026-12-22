@@ -44,11 +44,11 @@ struct psf2_header {
     uint32_t width;
 };
 
-static int psf_parse_v2(uint8_t const * data, size_t size, psf_font_t * font);
+static int psf_parse_v2(uint8_t const * data, size_t size, struct psf_font * font);
 
-static int psf_parse_v1(uint8_t const * data, size_t size, psf_font_t * font);
+static int psf_parse_v1(uint8_t const * data, size_t size, struct psf_font * font);
 
-int psf_parse(uint8_t const * data, size_t size, psf_font_t * font)
+int psf_parse(uint8_t const * data, size_t size, struct psf_font * font)
 {
     if (!data || size < 4 || !font) {
         fprintf(stderr, "Error: Invalid arguments\n");
@@ -77,7 +77,7 @@ int psf_parse(uint8_t const * data, size_t size, psf_font_t * font)
     return -1;
 }
 
-void psf_free(psf_font_t * font)
+void psf_free(struct psf_font * font)
 {
     if (font && font->glyphs) {
         free(font->glyphs);
@@ -85,7 +85,7 @@ void psf_free(psf_font_t * font)
     }
 }
 
-static int psf_parse_v2(uint8_t const * data, size_t size, psf_font_t * font)
+static int psf_parse_v2(uint8_t const * data, size_t size, struct psf_font * font)
 {
     if (size < sizeof(struct psf2_header)) {
         fprintf(stderr, "Error: File too small for PSF2 header\n");
@@ -115,7 +115,7 @@ static int psf_parse_v2(uint8_t const * data, size_t size, psf_font_t * font)
     return 0;
 }
 
-static int psf_parse_v1(uint8_t const * data, size_t size, psf_font_t * font)
+static int psf_parse_v1(uint8_t const * data, size_t size, struct psf_font * font)
 {
     if (size < sizeof(struct psf1_header)) {
         fprintf(stderr, "Error: File too small for PSF1 header\n");

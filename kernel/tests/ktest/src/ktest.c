@@ -18,30 +18,30 @@
 #include <kio/output.h>
 #include <ktest/ktest.h>
 
-extern ktest_case_t const __start_ktests[];
-extern ktest_case_t const __stop_ktests[];
+extern struct ktest_case const __start_ktests[];
+extern struct ktest_case const __stop_ktests[];
 
 /// Mark @p ctx as failed and count the failure.
 /// @return Whether this failure is printed (see KTEST_MAX_REPORTED_FAILURES).
-static bool ktest_record_failure(ktest_ctx_t * ctx);
+static bool ktest_record_failure(struct ktest_ctx * ctx);
 
 /// Record a failure and print its location line.
 /// @return Whether the failure is printed, so its details should follow.
-static bool ktest_report(ktest_ctx_t * ctx, char const * file, int line, char const * expr);
+static bool ktest_report(struct ktest_ctx * ctx, char const * file, int line, char const * expr);
 
 /// Whether @p text is `NULL` or an integer literal such as `0`, `-1`, `0x1000` or
 /// `4096UL`, whose value the check line already shows.
 static bool ktest_is_literal(char const * text);
 
 /// Print one operand as `<expr> == <decimal> (<hex>)`, or `<expr> == <hex>` for a pointer.
-static void ktest_print_value(ktest_value_t const * value);
+static void ktest_print_value(struct ktest_value const * value);
 
-void ktest_fail_impl(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
+void ktest_fail_impl(struct ktest_ctx * ctx, char const * file, int line, char const * expr)
 {
     (void) ktest_report(ctx, file, line, expr);
 }
 
-void ktest_fail_message_impl(ktest_ctx_t * ctx, char const * file, int line, char const * fmt, ...)
+void ktest_fail_message_impl(struct ktest_ctx * ctx, char const * file, int line, char const * fmt, ...)
 {
     if (!ktest_record_failure(ctx)) {
         return;
@@ -55,7 +55,7 @@ void ktest_fail_message_impl(ktest_ctx_t * ctx, char const * file, int line, cha
 }
 
 bool ktest_mem_eq_impl(
-    ktest_ctx_t * ctx, char const * file, int line, char const * expr, void const * a, void const * b, u64 size)
+    struct ktest_ctx * ctx, char const * file, int line, char const * expr, void const * a, void const * b, u64 size)
 {
     u8 const * const bytes_a = a;
     u8 const * const bytes_b = b;
@@ -83,8 +83,12 @@ bool ktest_mem_eq_impl(
     return false;
 }
 
-void ktest_fail_compare_impl(
-    ktest_ctx_t * ctx, char const * file, int line, char const * expr, ktest_value_t lhs, ktest_value_t rhs)
+void ktest_fail_compare_impl(struct ktest_ctx * ctx,
+                             char const * file,
+                             int line,
+                             char const * expr,
+                             struct ktest_value lhs,
+                             struct ktest_value rhs)
 {
     if (ktest_report(ctx, file, line, expr)) {
         ktest_print_value(&lhs);
@@ -99,8 +103,8 @@ __noreturn void ktest_run_all(void)
     u64 failed = 0;
 
     kprintf("\n==== ktest ====\n");
-    for (ktest_case_t const * current = __start_ktests; current < __stop_ktests; ++current) {
-        ktest_ctx_t ctx = {.failed = false, .failures = 0};
+    for (struct ktest_case const * current = __start_ktests; current < __stop_ktests; ++current) {
+        struct ktest_ctx ctx = {.failed = false, .failures = 0};
         kprintf("[ RUN  ] %s.%s\n", current->suite, current->name);
         current->fn(&ctx);
         ++total;
@@ -138,7 +142,7 @@ __noreturn void ktest_run_all(void)
     ktest_exit(false);
 }
 
-static bool ktest_record_failure(ktest_ctx_t * ctx)
+static bool ktest_record_failure(struct ktest_ctx * ctx)
 {
     ctx->failed = true;
     ++ctx->failures;
@@ -148,7 +152,7 @@ static bool ktest_record_failure(ktest_ctx_t * ctx)
     return ctx->failures <= KTEST_MAX_REPORTED_FAILURES;
 }
 
-static bool ktest_report(ktest_ctx_t * ctx, char const * file, int line, char const * expr)
+static bool ktest_report(struct ktest_ctx * ctx, char const * file, int line, char const * expr)
 {
     if (!ktest_record_failure(ctx)) {
         return false;
@@ -179,7 +183,7 @@ static bool ktest_is_literal(char const * text)
     return true;
 }
 
-static void ktest_print_value(ktest_value_t const * value)
+static void ktest_print_value(struct ktest_value const * value)
 {
     if (ktest_is_literal(value->expr)) {
         return;

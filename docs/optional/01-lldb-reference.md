@@ -50,7 +50,7 @@ frame variable                       # all locals in the current frame
 p my_variable                        # print a variable
 p &my_variable                       # print the memory address of a variable
 p/x my_variable                      # print in hexadecimal
-p *(boot_context_t *)ctx             # dereference a typed pointer
+p *(struct boot_context *)ctx             # dereference a typed pointer
 bt                                   # backtrace
 bt 10                                # backtrace, limit to 10 frames
 f 2                                  # switch to frame 2

@@ -20,7 +20,7 @@
 /// @file drivers/console.h
 /// @brief Text console driver — public API.
 ///
-/// Architecture contract (arch_console_probe, console_ops_t) is in
+/// Architecture contract (arch_console_probe, struct console_ops) is in
 /// <arch/drivers/console.h>.  Terminal policy (cursor tracking, scroll
 /// triggering, character classification) is in src/console.c.
 ///
@@ -36,7 +36,7 @@
 /// Values are architecture-agnostic sequential indices 0–15.
 /// x86_64 VGA text mode maps these directly to hardware nibble values.
 /// Framebuffer backends map them via framebuffer_color_palette[].
-typedef enum {
+enum console_color {
     CONSOLE_COLOR_BLACK = 0,
     CONSOLE_COLOR_BLUE,
     CONSOLE_COLOR_GREEN,
@@ -53,7 +53,7 @@ typedef enum {
     CONSOLE_COLOR_LIGHT_MAGENTA,
     CONSOLE_COLOR_YELLOW,
     CONSOLE_COLOR_WHITE,
-} console_color_t;
+};
 
 /// @brief Initialize the text console.
 ///
@@ -62,7 +62,7 @@ typedef enum {
 ///
 /// @param cfg  Display configuration from the boot context.
 /// @return JANUS_OK on success, JANUS_ENODEV if no console is available.
-error_t drivers_console_init(display_info_t const * cfg);
+error_t drivers_console_init(struct display_info const * cfg);
 
 /// @brief Write a single character at the current cursor position.
 ///
@@ -81,7 +81,7 @@ void drivers_console_puts(char const * str);
 ///
 /// @param fg  Foreground color.
 /// @param bg  Background color.
-void drivers_console_set_color(console_color_t fg, console_color_t bg);
+void drivers_console_set_color(enum console_color fg, enum console_color bg);
 
 /// @brief Clear the screen and reset the cursor to (0, 0).
 void drivers_console_clear(void);

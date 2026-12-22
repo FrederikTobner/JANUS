@@ -6,7 +6,7 @@ A contract is a header-only module of shared types; each one lists the subsystem
 
 ## Contracts
 
-| Contract  | Consumers      | Purpose                                                                                       |
-|-----------|----------------|-----------------------------------------------------------------------------------------------|
-| `memmap`  | boot, mm       | Physical memory map: `boot_memmap_t` of `mem_region_t` entries, typed by `mem_region_type_t` |
-| `display` | boot, drivers  | Display configuration: `display_info_t` and its `display_mode`                                |
+| Contract  | Consumers     | Purpose                                                                                                   |
+|-----------|---------------|-----------------------------------------------------------------------------------------------------------|
+| `memmap`  | boot, mm      | Physical memory map: `struct boot_memmap` of `struct mem_region` entries, typed by `enum mem_region_type` |
+| `display` | boot, drivers | Display configuration: `struct display_info` and its mode, `enum display_mode`                            |

@@ -37,6 +37,6 @@ error_t arch_exceptions_install(void);
 /// Reports the fault over kprintf and panics and therefore never returns.
 ///
 /// @param frame Snapshot of CPU state captured by the vector_table.S entry path.
-__noreturn void interrupts_dispatch(interrupt_frame_t const * frame);
+__noreturn void interrupts_dispatch(struct interrupt_frame const * frame);
 
 #endif /* AARCH64_INTERNAL_INTERRUPTS_SETUP_H */

@@ -30,7 +30,7 @@
 /// The common tail pushes the general-purpose registers (r15 last → lowest address), and the CPU pushes the trap frame
 /// (rip..ss) automatically.
 /// Do not reorder without updating isr.asm in lockstep.
-typedef struct {
+struct interrupt_frame {
     u64 r15; ///< General-purpose register R15
     u64 r14; ///< General-purpose register R14
     u64 r13; ///< General-purpose register R13
@@ -55,6 +55,6 @@ typedef struct {
     u64 rflags; ///< Flags register
     u64 rsp;    ///< Stack pointer at the point of fault
     u64 ss;     ///< Stack segment selector
-} interrupt_frame_t;
+};
 
 #endif /* X86_64_IMPL_INTERRUPTS_FRAME_H */

@@ -34,21 +34,21 @@ static void print_row(char const * left, char const * right);
 /// @param buf Output buffer (size at least CLAP_HELP_COL + 16).
 /// @param bufsz Size of @p buf.
 /// @return @p buf.
-static char * build_option_left(clap_arg_t const * arg, char * buf, size_t bufsz);
+static char * build_option_left(struct clap_arg const * arg, char * buf, size_t bufsz);
 
 /// @brief Print @p help with an optional "[default: @p default_val]" suffix.
 /// @param help Description string.
 /// @param default_val Default value string, or NULL for none.
 static void print_description(char const * help, char const * default_val);
 
-void clap_print_help(clap_parser_t const * parser)
+void clap_print_help(struct clap_parser const * parser)
 {
     printf("%s %s\n", parser->name, parser->version);
     printf("%s\n\n", parser->about);
 
     printf("Usage: %s", parser->name);
     for (int32_t i = 0; i < parser->nargs; i++) {
-        clap_arg_t const * a = &parser->args[i];
+        struct clap_arg const * a = &parser->args[i];
         if (a->kind != CLAP_POSITIONAL) {
             continue;
         }
@@ -76,7 +76,7 @@ void clap_print_help(clap_parser_t const * parser)
     if (has_positionals) {
         printf("\nArguments:\n");
         for (int32_t i = 0; i < parser->nargs; i++) {
-            clap_arg_t const * a = &parser->args[i];
+            struct clap_arg const * a = &parser->args[i];
             if (a->kind != CLAP_POSITIONAL) {
                 continue;
             }
@@ -102,7 +102,7 @@ void clap_print_help(clap_parser_t const * parser)
     printf("\nOptions:\n");
     char left[64];
     for (int32_t i = 0; i < parser->nargs; i++) {
-        clap_arg_t const * a = &parser->args[i];
+        struct clap_arg const * a = &parser->args[i];
         if (a->kind != CLAP_FLAG && a->kind != CLAP_OPTION) {
             continue;
         }
@@ -124,7 +124,7 @@ void clap_print_help(clap_parser_t const * parser)
     exit(0);
 }
 
-void clap_print_version(clap_parser_t const * parser)
+void clap_print_version(struct clap_parser const * parser)
 {
     printf("%s %s\n", parser->name, parser->version);
     exit(0);
@@ -144,7 +144,7 @@ static void print_row(char const * left, char const * right)
     puts(right);
 }
 
-static char * build_option_left(clap_arg_t const * arg, char * buf, size_t bufsz)
+static char * build_option_left(struct clap_arg const * arg, char * buf, size_t bufsz)
 {
     if (arg->short_name) {
         snprintf(buf, bufsz, "  -%c, --%s", arg->short_name, arg->name);

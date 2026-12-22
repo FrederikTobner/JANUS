@@ -32,7 +32,7 @@
 #define FMT_POINTER_DIGITS 16
 
 /// Length modifier of a conversion (hh, h, l, ll, z, t, j).
-typedef enum {
+enum fmt_length {
     FMT_LENGTH_NONE,
     FMT_LENGTH_HH,
     FMT_LENGTH_H,
@@ -41,10 +41,10 @@ typedef enum {
     FMT_LENGTH_Z,
     FMT_LENGTH_T,
     FMT_LENGTH_J,
-} fmt_length_t;
+};
 
 /// One parsed conversion specification: %[flags][width][.precision][length]conversion.
-typedef struct {
+struct fmt_spec {
     bool left;          ///< '-': pad on the right
     bool zero;          ///< '0': pad numbers with zeros (ignored with '-' or a precision)
     bool plus;          ///< '+': always print a sign for signed conversions
@@ -53,23 +53,23 @@ typedef struct {
     u32 width;          ///< Minimum field width (0 = none)
     bool has_precision; ///< Whether a precision was given
     u32 precision;      ///< Minimum digits for integers, maximum characters for %s
-    fmt_length_t length;
+    enum fmt_length length;
     char conversion; ///< Conversion character; '\0' if the format string ended inside the spec
-} fmt_spec_t;
+};
 
 /// An output callback and the number of characters sent to it so far.
-typedef struct {
+struct fmt_sink {
     fmt_putc_fn putc;
     void * context;
     s32 count;
-} fmt_sink_t;
+};
 
 /// Buffer sink for fmt_snprintf/fmt_sprintf.
-typedef struct {
+struct buffer_ctx {
     char * out_buffer;
     u64 position;
     u64 max;
-} buffer_ctx_t;
+};
 
 /// @brief Core of fmt_to()/fmt_vformat_to(): parse @p format and emit the result.
 /// @param putc Output callback
@@ -84,66 +84,67 @@ static s32 vfmt_impl(fmt_putc_fn putc, void * context, char const * format, va_l
 /// Consumes the int arguments of '*' width and precision from @p args.
 /// @return Pointer just past the conversion character, or to the terminating
 ///         NUL if the format string ended inside the specification.
-static char const * fmt_parse_spec(char const * format, va_list * args, fmt_spec_t * spec);
+static char const * fmt_parse_spec(char const * format, va_list * args, struct fmt_spec * spec);
 
 /// @brief Parse the flags (- 0 + space #). @return Pointer past the last flag.
-static char const * fmt_parse_flags(char const * format, fmt_spec_t * spec);
+static char const * fmt_parse_flags(char const * format, struct fmt_spec * spec);
 
 /// @brief Parse the width: digits, or '*' taking an int argument (negative means '-').
 /// @return Pointer past the width.
-static char const * fmt_parse_width(char const * format, va_list * args, fmt_spec_t * spec);
+static char const * fmt_parse_width(char const * format, va_list * args, struct fmt_spec * spec);
 
 /// @brief Parse the precision: '.' and digits, or ".*" taking an int argument
 /// (negative means none). @return Pointer past the precision.
-static char const * fmt_parse_precision(char const * format, va_list * args, fmt_spec_t * spec);
+static char const * fmt_parse_precision(char const * format, va_list * args, struct fmt_spec * spec);
 
 /// @brief Parse a run of decimal digits into @p value. @return Pointer past the digits.
 static char const * fmt_parse_digits(char const * format, u32 * value);
 
 /// @brief Parse the length modifier (hh h l ll z t j). @return Pointer past it.
-static char const * fmt_parse_length(char const * format, fmt_length_t * length);
+static char const * fmt_parse_length(char const * format, enum fmt_length * length);
 
 /// @brief Emit one conversion, consuming exactly the argument C's printf would.
-static void fmt_convert(fmt_sink_t * sink, fmt_spec_t const * spec, va_list * args);
+static void fmt_convert(struct fmt_sink * sink, struct fmt_spec const * spec, va_list * args);
 
 /// @brief Emit %c: one character, padded to the width.
-static void fmt_format_char(fmt_sink_t * sink, fmt_spec_t const * spec, char c);
+static void fmt_format_char(struct fmt_sink * sink, struct fmt_spec const * spec, char c);
 
 /// @brief Emit %p: "0x" and 16 hex digits, padded to the width.
-static void fmt_format_pointer(fmt_sink_t * sink, fmt_spec_t const * spec, void const * pointer);
+static void fmt_format_pointer(struct fmt_sink * sink, struct fmt_spec const * spec, void const * pointer);
 
 /// @brief Read the argument of a d/i conversion with the spec's length modifier.
-static s64 fmt_read_signed(fmt_length_t length, va_list * args);
+static s64 fmt_read_signed(enum fmt_length length, va_list * args);
 
 /// @brief Read the argument of an o/u/x/X conversion with the spec's length modifier.
-static u64 fmt_read_unsigned(fmt_length_t length, va_list * args);
+static u64 fmt_read_unsigned(enum fmt_length length, va_list * args);
 
 /// @brief Emit an integer: sign or prefix, precision zeros, width padding, digits.
 /// @param magnitude Absolute value to print
 /// @param negative Whether a minus sign is printed
 /// @param base 8, 10 or 16
-static void fmt_format_integer(fmt_sink_t * sink, fmt_spec_t const * spec, u64 magnitude, bool negative, u32 base);
+static void
+fmt_format_integer(struct fmt_sink * sink, struct fmt_spec const * spec, u64 magnitude, bool negative, u32 base);
 
 /// @brief Choose what precedes an integer's digits: a sign (d/i only) or a 0x/0X prefix.
 /// @param prefix Receives up to two characters
 /// @return Number of characters stored in @p prefix
-static u32 fmt_integer_prefix(fmt_spec_t const * spec, u64 magnitude, bool negative, u32 base, char prefix[2]);
+static u32 fmt_integer_prefix(struct fmt_spec const * spec, u64 magnitude, bool negative, u32 base, char prefix[2]);
 
 /// @brief Emit a string, at most precision characters, padded to the width.
-static void fmt_format_string(fmt_sink_t * sink, fmt_spec_t const * spec, char const * str);
+static void fmt_format_string(struct fmt_sink * sink, struct fmt_spec const * spec, char const * str);
 
 /// @brief Emit the marker for an unsupported or malformed conversion: "%!" and the conversion character.
-static void fmt_format_invalid(fmt_sink_t * sink, char conversion);
+static void fmt_format_invalid(struct fmt_sink * sink, char conversion);
 
 /// @brief Emit one character and count it.
-static void fmt_emit(fmt_sink_t * sink, char c);
+static void fmt_emit(struct fmt_sink * sink, char c);
 
 /// @brief Emit @p c @p count times.
-static void fmt_emit_repeat(fmt_sink_t * sink, char c, u32 count);
+static void fmt_emit_repeat(struct fmt_sink * sink, char c, u32 count);
 
 /// @brief Buffer sink callback for fmt_snprintf/fmt_sprintf.
 /// @param c Character to write
-/// @param context Pointer to buffer_ctx_t
+/// @param context Pointer to struct buffer_ctx
 static void buffer_putc(char c, void * context);
 
 s32 fmt_to(fmt_putc_fn putc, void * context, char const * format, ...)
@@ -164,7 +165,7 @@ s32 fmt_snprintf(char * out_buffer, u64 buflen, char const * format, ...)
 {
     va_list ap;
     va_start(ap, format);
-    buffer_ctx_t bctx = {.out_buffer = out_buffer, .position = 0, .max = buflen};
+    struct buffer_ctx bctx = {.out_buffer = out_buffer, .position = 0, .max = buflen};
     s32 ret = vfmt_impl(buffer_putc, &bctx, format, ap);
     va_end(ap);
     if (buflen > 0) {
@@ -178,7 +179,7 @@ s32 fmt_sprintf(char * out_buffer, char const * format, ...)
     va_list ap;
     va_start(ap, format);
     // Use a very large max for 'infinite' buffer
-    buffer_ctx_t bctx = {.out_buffer = out_buffer, .position = 0, .max = (u64) -1};
+    struct buffer_ctx bctx = {.out_buffer = out_buffer, .position = 0, .max = (u64) -1};
     s32 ret = vfmt_impl(buffer_putc, &bctx, format, ap);
     va_end(ap);
     out_buffer[bctx.position] = '\0';
@@ -189,7 +190,7 @@ s32 fmt_sprintf(char * out_buffer, char const * format, ...)
 // NOLINTNEXTLINE(clang-analyzer-valist.Uninitialized)
 static s32 vfmt_impl(fmt_putc_fn putc, void * context, char const * format, va_list ap)
 {
-    fmt_sink_t sink = {.putc = putc, .context = context, .count = 0};
+    struct fmt_sink sink = {.putc = putc, .context = context, .count = 0};
 
     // A copy, so the helpers can take its address: a va_list parameter may have
     // decayed to a pointer, and &ap would then not be a va_list pointer.
@@ -201,7 +202,7 @@ static s32 vfmt_impl(fmt_putc_fn putc, void * context, char const * format, va_l
             fmt_emit(&sink, *format++);
             continue;
         }
-        fmt_spec_t spec;
+        struct fmt_spec spec;
         format = fmt_parse_spec(format + 1, &args, &spec);
         if (spec.conversion == '\0') {
             fmt_format_invalid(&sink, '\0'); // the string ended inside the spec: stop at its NUL
@@ -214,9 +215,9 @@ static s32 vfmt_impl(fmt_putc_fn putc, void * context, char const * format, va_l
     return sink.count;
 }
 
-static char const * fmt_parse_spec(char const * format, va_list * args, fmt_spec_t * spec)
+static char const * fmt_parse_spec(char const * format, va_list * args, struct fmt_spec * spec)
 {
-    fmt_spec_t const empty = {.length = FMT_LENGTH_NONE};
+    struct fmt_spec const empty = {.length = FMT_LENGTH_NONE};
     *spec = empty;
 
     format = fmt_parse_flags(format, spec);
@@ -228,7 +229,7 @@ static char const * fmt_parse_spec(char const * format, va_list * args, fmt_spec
     return (*format != '\0') ? format + 1 : format;
 }
 
-static char const * fmt_parse_flags(char const * format, fmt_spec_t * spec)
+static char const * fmt_parse_flags(char const * format, struct fmt_spec * spec)
 {
     for (;; ++format) {
         switch (*format) {
@@ -253,7 +254,7 @@ static char const * fmt_parse_flags(char const * format, fmt_spec_t * spec)
     }
 }
 
-static char const * fmt_parse_width(char const * format, va_list * args, fmt_spec_t * spec)
+static char const * fmt_parse_width(char const * format, va_list * args, struct fmt_spec * spec)
 {
     if (*format != '*') {
         return fmt_parse_digits(format, &spec->width);
@@ -268,7 +269,7 @@ static char const * fmt_parse_width(char const * format, va_list * args, fmt_spe
     return format + 1;
 }
 
-static char const * fmt_parse_precision(char const * format, va_list * args, fmt_spec_t * spec)
+static char const * fmt_parse_precision(char const * format, va_list * args, struct fmt_spec * spec)
 {
     if (*format != '.') {
         return format;
@@ -292,7 +293,7 @@ static char const * fmt_parse_digits(char const * format, u32 * value)
     return format;
 }
 
-static char const * fmt_parse_length(char const * format, fmt_length_t * length)
+static char const * fmt_parse_length(char const * format, enum fmt_length * length)
 {
     switch (*format) {
     case 'h':
@@ -315,7 +316,7 @@ static char const * fmt_parse_length(char const * format, fmt_length_t * length)
     }
 }
 
-static void fmt_convert(fmt_sink_t * sink, fmt_spec_t const * spec, va_list * args)
+static void fmt_convert(struct fmt_sink * sink, struct fmt_spec const * spec, va_list * args)
 {
     switch (spec->conversion) {
     case 'd':
@@ -384,7 +385,7 @@ static void fmt_convert(fmt_sink_t * sink, fmt_spec_t const * spec, va_list * ar
     }
 }
 
-static void fmt_format_char(fmt_sink_t * sink, fmt_spec_t const * spec, char c)
+static void fmt_format_char(struct fmt_sink * sink, struct fmt_spec const * spec, char c)
 {
     u32 const pad = (spec->width > 1) ? spec->width - 1 : 0;
     if (!spec->left) {
@@ -396,16 +397,16 @@ static void fmt_format_char(fmt_sink_t * sink, fmt_spec_t const * spec, char c)
     }
 }
 
-static void fmt_format_pointer(fmt_sink_t * sink, fmt_spec_t const * spec, void const * pointer)
+static void fmt_format_pointer(struct fmt_sink * sink, struct fmt_spec const * spec, void const * pointer)
 {
     // Always "0x" and 16 digits, whatever flags and precision say.
-    fmt_spec_t pointer_spec = *spec;
+    struct fmt_spec pointer_spec = *spec;
     pointer_spec.has_precision = true;
     pointer_spec.precision = FMT_POINTER_DIGITS;
     fmt_format_integer(sink, &pointer_spec, (u64) (uintptr_t) pointer, false, 16);
 }
 
-static s64 fmt_read_signed(fmt_length_t length, va_list * args)
+static s64 fmt_read_signed(enum fmt_length length, va_list * args)
 {
     // bugprone-branch-clone: false positive, it ignores the type argument of va_arg.
     // NOLINTBEGIN(bugprone-branch-clone)
@@ -428,7 +429,7 @@ static s64 fmt_read_signed(fmt_length_t length, va_list * args)
     // NOLINTEND(bugprone-branch-clone)
 }
 
-static u64 fmt_read_unsigned(fmt_length_t length, va_list * args)
+static u64 fmt_read_unsigned(enum fmt_length length, va_list * args)
 {
     // bugprone-branch-clone: false positive, it ignores the type argument of va_arg.
     // NOLINTBEGIN(bugprone-branch-clone)
@@ -451,7 +452,8 @@ static u64 fmt_read_unsigned(fmt_length_t length, va_list * args)
     // NOLINTEND(bugprone-branch-clone)
 }
 
-static void fmt_format_integer(fmt_sink_t * sink, fmt_spec_t const * spec, u64 magnitude, bool negative, u32 base)
+static void
+fmt_format_integer(struct fmt_sink * sink, struct fmt_spec const * spec, u64 magnitude, bool negative, u32 base)
 {
     char const * const alphabet = (spec->conversion == 'X') ? "0123456789ABCDEF" : "0123456789abcdef";
 
@@ -497,7 +499,7 @@ static void fmt_format_integer(fmt_sink_t * sink, fmt_spec_t const * spec, u64 m
     }
 }
 
-static u32 fmt_integer_prefix(fmt_spec_t const * spec, u64 magnitude, bool negative, u32 base, char prefix[2])
+static u32 fmt_integer_prefix(struct fmt_spec const * spec, u64 magnitude, bool negative, u32 base, char prefix[2])
 {
     bool const is_signed = spec->conversion == 'd' || spec->conversion == 'i';
     if (is_signed && negative) {
@@ -520,7 +522,7 @@ static u32 fmt_integer_prefix(fmt_spec_t const * spec, u64 magnitude, bool negat
     return 0;
 }
 
-static void fmt_format_string(fmt_sink_t * sink, fmt_spec_t const * spec, char const * str)
+static void fmt_format_string(struct fmt_sink * sink, struct fmt_spec const * spec, char const * str)
 {
     char const * const s = (str != NULL) ? str : "(null)";
     // With a precision, never read past it: the array need not be NUL-terminated.
@@ -540,7 +542,7 @@ static void fmt_format_string(fmt_sink_t * sink, fmt_spec_t const * spec, char c
     }
 }
 
-static void fmt_format_invalid(fmt_sink_t * sink, char conversion)
+static void fmt_format_invalid(struct fmt_sink * sink, char conversion)
 {
     fmt_emit(sink, '%');
     fmt_emit(sink, '!');
@@ -549,13 +551,13 @@ static void fmt_format_invalid(fmt_sink_t * sink, char conversion)
     }
 }
 
-static void fmt_emit(fmt_sink_t * sink, char c)
+static void fmt_emit(struct fmt_sink * sink, char c)
 {
     sink->putc(c, sink->context);
     ++sink->count;
 }
 
-static void fmt_emit_repeat(fmt_sink_t * sink, char c, u32 count)
+static void fmt_emit_repeat(struct fmt_sink * sink, char c, u32 count)
 {
     for (u32 i = 0; i < count; ++i) {
         fmt_emit(sink, c);
@@ -564,7 +566,7 @@ static void fmt_emit_repeat(fmt_sink_t * sink, char c, u32 count)
 
 static void buffer_putc(char c, void * context)
 {
-    buffer_ctx_t * b = (buffer_ctx_t *) context;
+    struct buffer_ctx * b = (struct buffer_ctx *) context;
     // Guard against b->max == 0: subtracting 1 from a u64 zero would underflow.
     if (b->max > 0 && b->position < b->max - 1) {
         b->out_buffer[b->position] = c;

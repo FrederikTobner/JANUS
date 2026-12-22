@@ -26,13 +26,13 @@
 #include <janus/errno.h>
 
 // Extern request symbols (defined in limine_requests.c)
-extern limine_hhdm_request_t volatile limine_hhdm_request;
-extern limine_framebuffer_request_t volatile limine_framebuffer_request;
-extern limine_executable_address_request_t volatile limine_executable_address_request;
-extern limine_memmap_request_t volatile limine_memmap_request;
+extern struct limine_hhdm_request volatile limine_hhdm_request;
+extern struct limine_framebuffer_request volatile limine_framebuffer_request;
+extern struct limine_executable_address_request volatile limine_executable_address_request;
+extern struct limine_memmap_request volatile limine_memmap_request;
 
-/// Translate Limine memmap entry type to canonical mem_region_type_t.
-static mem_region_type_t limine_translate_memmap_type(u64 limine_type);
+/// Translate Limine memmap entry type to canonical enum mem_region_type.
+static enum mem_region_type limine_translate_memmap_type(u64 limine_type);
 
 extern char kernel_phys_start[];
 
@@ -46,7 +46,7 @@ extern char kernel_size[];
 ///
 /// @param boot_context Boot context to populate
 /// @return 0 on success, non-zero on failure (missing required responses)
-__cold error_t boot_init(boot_context_t * boot_context)
+__cold error_t boot_init(struct boot_context * boot_context)
 {
     // Set safe defaults for ALL fields unconditionally
     boot_context->protocol = BOOT_PROTOCOL_LIMINE;
@@ -55,29 +55,29 @@ __cold error_t boot_init(boot_context_t * boot_context)
     boot_context->kernel_virt_base = 0;
     boot_context->kernel_phys_end = 0;
     boot_context->memmap.count = 0;
-    display_info_t const none_display = {.mode = DISPLAY_MODE_NONE};
+    struct display_info const none_display = {.mode = DISPLAY_MODE_NONE};
     boot_context->display = none_display;
     boot_context->kernel_phys_end = (phys_addr_t) kernel_phys_start;
 
     // HHDM offset is required for address translation
-    limine_hhdm_response_t const * hhdm = limine_hhdm_request.response;
+    struct limine_hhdm_response const * hhdm = limine_hhdm_request.response;
     if (UNLIKELY(hhdm == NULL)) {
         return JANUS_ENODEV; // HHDM is mandatory - bootloader did not provide it
     }
     boot_context->hhdm_offset = hhdm->offset;
 
     // Executable address (required on aarch64, optional on x86_64)
-    limine_executable_address_response_t const * executable_address = limine_executable_address_request.response;
+    struct limine_executable_address_response const * executable_address = limine_executable_address_request.response;
     if (executable_address != NULL) {
         boot_context->kernel_phys_base = executable_address->physical_base;
         boot_context->kernel_virt_base = executable_address->virtual_base;
     }
 
-    // Framebuffer is optional — if not present, display_mode remains NONE
-    limine_framebuffer_response_t const * framebuffer_response = limine_framebuffer_request.response;
+    // Framebuffer is optional — if not present, display.mode stays DISPLAY_MODE_NONE
+    struct limine_framebuffer_response const * framebuffer_response = limine_framebuffer_request.response;
     if (framebuffer_response != NULL && framebuffer_response->framebuffer_count > 0) {
-        limine_framebuffer_t const * primary_framebuffer = framebuffer_response->framebuffers[0];
-        display_info_t const fb_display = {
+        struct limine_framebuffer const * primary_framebuffer = framebuffer_response->framebuffers[0];
+        struct display_info const fb_display = {
             .mode = DISPLAY_MODE_FRAMEBUFFER,
             .framebuffer = (u8 *) primary_framebuffer->address,
             .width = primary_framebuffer->width,
@@ -95,12 +95,12 @@ __cold error_t boot_init(boot_context_t * boot_context)
     boot_context->kernel_phys_end = (phys_addr_t) (boot_context->kernel_phys_base + (uintptr_t) kernel_size);
 
     // Physical memory map
-    limine_memmap_response_t const * memmap_response = limine_memmap_request.response;
+    struct limine_memmap_response const * memmap_response = limine_memmap_request.response;
     if (memmap_response != NULL) {
         u64 const max_entries = BOOT_MEMMAP_MAX_ENTRIES;
         u64 const n = (memmap_response->entry_count < max_entries) ? memmap_response->entry_count : max_entries;
         for (u64 i = 0; i < n; i++) {
-            limine_memmap_entry_t const * src = memmap_response->entries[i];
+            struct limine_memmap_entry const * src = memmap_response->entries[i];
             boot_context->memmap.entries[i].base = (phys_addr_t) src->base;
             boot_context->memmap.entries[i].length = src->length;
             boot_context->memmap.entries[i].type = limine_translate_memmap_type(src->type);
@@ -111,7 +111,7 @@ __cold error_t boot_init(boot_context_t * boot_context)
     return JANUS_OK;
 }
 
-static mem_region_type_t limine_translate_memmap_type(u64 limine_type)
+static enum mem_region_type limine_translate_memmap_type(u64 limine_type)
 {
     switch (limine_type) {
     case LIMINE_MEMMAP_USABLE:

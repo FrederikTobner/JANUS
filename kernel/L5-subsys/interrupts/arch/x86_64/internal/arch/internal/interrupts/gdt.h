@@ -28,20 +28,20 @@
 ///
 /// The TSS (Task State Segment) descriptor is a system descriptor that spans
 /// two consecutive entries of this type (16 bytes total) in 64-bit mode.
-typedef struct {
+struct gdt_entry {
     u16 limit_low;  ///< Bits [15:0] of the segment limit
     u16 base_low;   ///< Bits [15:0] of the base address
     u8 base_mid;    ///< Bits [23:16] of the base address
     u8 access;      ///< Access byte (present, DPL, type)
     u8 granularity; ///< Granularity/flags and bits [19:16] of the limit
     u8 base_high;   ///< Bits [31:24] of the base address
-} __packed gdt_entry_t;
+} __packed;
 
 /// @brief x86_64 TSS (Task State Segment).
 ///
 /// Only the IST (Interrupt Stack Table) and rsp fields are used by the kernel as of now.
 /// The rest is only present for hardware-layout correctness.
-typedef struct {
+struct tss {
     u32 reserved0;
     u64 rsp0; ///< Stack pointer for privilege level 0
     u64 rsp1; ///< Stack pointer for privilege level 1
@@ -50,14 +50,14 @@ typedef struct {
     u64 ist[7]; ///< IST stack pointers; ist[0] is the #DF (Double Fault) stack
     u64 reserved2;
     u16 reserved3;
-    u16 iomap_base; ///< I/O permission bitmap offset (set to sizeof(tss_t))
-} __packed tss_t;
+    u16 iomap_base; ///< I/O permission bitmap offset (set to sizeof(struct tss))
+} __packed;
 
 /// @brief Pseudo-descriptor operand for LGDT (loads the GDT register).
-typedef struct {
+struct gdt_ptr {
     u16 limit; ///< Size of the table in bytes minus one
     u64 base;  ///< Linear address of the first GDT entry
-} __packed gdt_ptr_t;
+} __packed;
 
 /// GDT selectors (offsets into the kernel GDT).
 #define GDT_SEL_CODE 0x08 ///< Kernel code segment
@@ -67,8 +67,8 @@ typedef struct {
 /// Number of 8-byte slots in the kernel GDT (null, code, data, TSS low/high).
 #define GDT_SLOTS    5
 
-STATIC_ASSERT(sizeof(gdt_entry_t) == 8, "GDT entry must be 8 bytes");
-STATIC_ASSERT(sizeof(tss_t) == 104, "TSS must be 104 bytes");
-STATIC_ASSERT(sizeof(gdt_ptr_t) == 10, "GDT pointer must be 10 bytes");
+STATIC_ASSERT(sizeof(struct gdt_entry) == 8, "GDT entry must be 8 bytes");
+STATIC_ASSERT(sizeof(struct tss) == 104, "TSS must be 104 bytes");
+STATIC_ASSERT(sizeof(struct gdt_ptr) == 10, "GDT pointer must be 10 bytes");
 
 #endif /* X86_64_IMPL_INTERRUPTS_GDT_H */

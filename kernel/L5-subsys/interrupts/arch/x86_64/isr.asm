@@ -61,8 +61,8 @@ isr_stub_%1:
 ; pass the frame pointer to C, then (unreachable for fatal faults) restore.
 isr_common:
     ; Push all general-purpose registers.  The order is chosen to match the
-    ; layout of interrupt_frame_t, so that the C dispatcher can simply cast the
-    ; stack pointer to a pointer to interrupt_frame_t.
+    ; layout of struct interrupt_frame, so that the C dispatcher can simply cast the
+    ; stack pointer to a pointer to struct interrupt_frame.
     push rax
     push rbx
     push rcx
@@ -80,7 +80,7 @@ isr_common:
     push r15
 
     cld
-    mov rdi, rsp            ; arg0 = interrupt_frame_t *
+    mov rdi, rsp            ; arg0 = struct interrupt_frame *
     call interrupts_dispatch
 
     ; Retained for completeness; interrupts_dispatch is __noreturn at this point in time 

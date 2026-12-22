@@ -38,7 +38,7 @@
  * @param prefix       Symbol prefix (e.g., "terminus" generates TERMINUS_WIDTH, terminus_glyphs, etc.)
  * @param source_name  Name of the font file the data comes from, recorded in the file comment
  */
-void codegen_write_header(FILE * out, psf_font_t const * font, char const * prefix, char const * source_name);
+void codegen_write_header(FILE * out, struct psf_font const * font, char const * prefix, char const * source_name);
 
 /**
  * @brief Generate the C source file: the one definition of the glyph table.
@@ -50,7 +50,10 @@ void codegen_write_header(FILE * out, psf_font_t const * font, char const * pref
  * @param header_include  How the source includes the generated header, with its delimiters,
  *                        e.g. "\"terminus.h\"" or "<arch/shared/drivers/terminus.h>"
  */
-void codegen_write_source(
-    FILE * out, psf_font_t const * font, char const * prefix, char const * source_name, char const * header_include);
+void codegen_write_source(FILE * out,
+                          struct psf_font const * font,
+                          char const * prefix,
+                          char const * source_name,
+                          char const * header_include);
 
 #endif /* CODEGEN_H */

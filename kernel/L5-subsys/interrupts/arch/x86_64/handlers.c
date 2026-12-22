@@ -71,7 +71,7 @@ static char const * const k_mnemonics[VEC_RESERVED_COUNT] = {
 /// kprintf.
 ///
 /// @param frame  Interrupt frame captured by the ISR entry stub in isr.asm.
-static void dump_registers(interrupt_frame_t const * frame);
+static void dump_registers(struct interrupt_frame const * frame);
 
 /// @brief Return a human-readable mnemonic for a CPU exception vector.
 /// @param vector  CPU exception vector number (0–31).
@@ -92,7 +92,7 @@ char const * interrupts_vector_mnemonic(u64 vector_index)
 /// register state.
 ///
 /// @param frame  Pointer to the interrupt frame captured by the ISR entry stub.
-__noreturn void interrupts_dispatch(interrupt_frame_t const * frame)
+__noreturn void interrupts_dispatch(struct interrupt_frame const * frame)
 {
     kprintf("\n*** CPU EXCEPTION ***\n");
     kprintf("Vector %lu (%s)  error_code=0x%016lx\n",
@@ -108,7 +108,7 @@ __noreturn void interrupts_dispatch(interrupt_frame_t const * frame)
     kpanic("unhandled CPU exception (vector %lu)", frame->vector);
 }
 
-static void dump_registers(interrupt_frame_t const * frame)
+static void dump_registers(struct interrupt_frame const * frame)
 {
     kprintf("  RIP=0x%016lx  CS=0x%016lx  RFLAGS=0x%016lx\n", frame->rip, frame->cs, frame->rflags);
     kprintf("  RSP=0x%016lx  SS=0x%016lx\n", frame->rsp, frame->ss);

@@ -12,8 +12,8 @@ implementations.
 
 ## Responsibilities
 
-- Defines the `boot_context_t` structure that captures all boot-time information the kernel needs
-- Provides a common `boot_init(boot_context_t *)` entry point, which is implemented by each protocol
+- Defines the `struct boot_context` structure that captures all boot-time information the kernel needs
+- Provides a common `boot_init(struct boot_context *)` entry point, which is implemented by each protocol
 - Parses protocol-specific data into a uniform boot context
 
 ## Architecture
@@ -24,6 +24,6 @@ The actual initialization code lives in the protocol libraries under `protocol/`
 ## Adding a New Boot Protocol
 
 1. Create `protocol/<name>/` with a `CMakeLists.txt` that builds a static library (e.g., `boot_<name>`) and links `PUBLIC boot`
-2. Implement `int boot_init(boot_context_t * ctx)` — populate all fields of the    context unconditionally (no reliance on zero-initialization)
+2. Implement `int boot_init(struct boot_context * ctx)` — populate all fields of the    context unconditionally (no reliance on zero-initialization)
 3. Add assembly entry point(s) under `L7-entry/<arch>/<name>/`
 4. Wire the protocol into `cmake/image/boot/` via the `JANUS_BOOT_PROTOCOLS` variable in cmake, so it becomes a selectable build target

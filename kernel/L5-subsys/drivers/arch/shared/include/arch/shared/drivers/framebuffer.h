@@ -22,7 +22,7 @@
 ///
 /// Provides character drawing on a linear framebuffer using the Terminus
 /// 16×32 bitmap font.  Pixel primitives are delegated to lib/gfx
-/// (gfx_surface_t).  This code is shared between all architectures that
+/// (struct gfx_surface).  This code is shared between all architectures that
 /// use framebuffer output.
 
 #include <contracts/display.h>
@@ -37,14 +37,14 @@
 
 /// @brief Framebuffer state for text rendering.
 ///
-/// Embeds a gfx_surface_t by value (public struct — no opaque handle).
-/// Code that only writes pixels uses gfx_surface_t directly via the
+/// Embeds a struct gfx_surface by value (public struct — no opaque handle).
+/// Code that only writes pixels uses struct gfx_surface directly via the
 /// gfx_surface_* primitives.
-typedef struct {
-    gfx_surface_t surface; ///< Pixel-level surface (lib/gfx)
-    u16 text_width;        ///< Width in character cells
-    u16 text_height;       ///< Height in character cells
-} framebuffer_state_t;
+struct framebuffer_state {
+    struct gfx_surface surface; ///< Pixel-level surface (lib/gfx)
+    u16 text_width;             ///< Width in character cells
+    u16 text_height;            ///< Height in character cells
+};
 
 /// @brief Standard 16-color palette (VGA-compatible).
 ///
@@ -68,11 +68,11 @@ static u32 const framebuffer_color_palette[16] = {
     0xFFFFFF, // White
 };
 
-/// @brief Initialize framebuffer state from a display_info_t descriptor.
+/// @brief Initialize framebuffer state from a struct display_info descriptor.
 ///
 /// @param state  Framebuffer state to initialize.
 /// @param info   Display configuration from the boot context.
-static __always_inline void framebuffer_init(framebuffer_state_t * state, display_info_t const * info)
+static __always_inline void framebuffer_init(struct framebuffer_state * state, struct display_info const * info)
 {
     gfx_surface_init(&state->surface,
                      info->framebuffer,
@@ -96,6 +96,6 @@ static __always_inline void framebuffer_init(framebuffer_state_t * state, displa
 /// @param foreground  Foreground color index (0–15).
 /// @param background  Background color index (0–15).
 void arch_framebuffer_draw_char(
-    framebuffer_state_t const * state, u16 column, u16 row, char c, u8 foreground, u8 background);
+    struct framebuffer_state const * state, u16 column, u16 row, char c, u8 foreground, u8 background);
 
 #endif /* ARCH_SHARED_DRIVERS_FRAMEBUFFER_H */

@@ -36,9 +36,9 @@
 #define GDT_FLAGS_LONG_MODE 0x20 ///< Long mode flag of the global descriptor table
 
 static u8 g_df_stack[DF_STACK_SIZE] __aligned(16);
-static gdt_entry_t g_gdt[GDT_SLOTS];
-static tss_t g_tss;
-static gdt_ptr_t g_gdtr;
+static struct gdt_entry g_gdt[GDT_SLOTS];
+static struct tss g_tss;
+static struct gdt_ptr g_gdtr;
 
 /// @brief Populate one 8-byte code or data segment descriptor.
 ///
@@ -47,7 +47,7 @@ static gdt_ptr_t g_gdtr;
 /// @param entry   Descriptor slot to fill.
 /// @param access  Access byte: present bit, DPL (Descriptor Privilege Level), and segment type.
 /// @param flags   Flags/granularity byte (L bit set for 64-bit code, 0 for data).
-static void gdt_set_segment(gdt_entry_t * entry, u8 access, u8 flags);
+static void gdt_set_segment(struct gdt_entry * entry, u8 access, u8 flags);
 
 /// @brief Encode a 64-bit TSS base address into a 16-byte GDT system descriptor.
 ///
@@ -58,8 +58,8 @@ static void gdt_set_segment(gdt_entry_t * entry, u8 access, u8 flags);
 /// @param lo     Low 8-byte slot of the system descriptor pair.
 /// @param hi     High 8-byte slot (receives base bits [63:32]).
 /// @param base   Linear base address of the TSS.
-/// @param limit  Segment limit for the TSS (typically sizeof(tss_t) - 1).
-static void gdt_set_tss(gdt_entry_t * lo, gdt_entry_t * hi, u64 base, u32 limit);
+/// @param limit  Segment limit for the TSS (typically sizeof(struct tss) - 1).
+static void gdt_set_tss(struct gdt_entry * lo, struct gdt_entry * hi, u64 base, u32 limit);
 
 __cold void arch_gdt_install(void)
 {
@@ -68,12 +68,12 @@ __cold void arch_gdt_install(void)
     // Point IST1 (tss.ist[0]) at the top of the dedicated double-fault stack.
     // The stack grows downward, so the top is the end of the array.
     g_tss.ist[0] = (u64) (g_df_stack + DF_STACK_SIZE);
-    g_tss.iomap_base = (u16) sizeof(tss_t);
+    g_tss.iomap_base = (u16) sizeof(struct tss);
 
     // g_gdt[0] is the null descriptor
     gdt_set_segment(&g_gdt[1], GDT_ACCESS_CODE, GDT_FLAGS_LONG_MODE);
     gdt_set_segment(&g_gdt[2], GDT_ACCESS_DATA, 0);
-    gdt_set_tss(&g_gdt[3], &g_gdt[4], (u64) &g_tss, (u32) (sizeof(tss_t) - 1));
+    gdt_set_tss(&g_gdt[3], &g_gdt[4], (u64) &g_tss, (u32) (sizeof(struct tss) - 1));
 
     g_gdtr.limit = (u16) (sizeof(g_gdt) - 1);
     g_gdtr.base = (u64) &g_gdt;
@@ -82,7 +82,7 @@ __cold void arch_gdt_install(void)
     asm_load_tr(GDT_SEL_TSS);
 }
 
-static void gdt_set_segment(gdt_entry_t * entry, u8 access, u8 flags)
+static void gdt_set_segment(struct gdt_entry * entry, u8 access, u8 flags)
 {
     // Base and limit are ignored for 64-bit code/data segments.
     entry->limit_low = 0;
@@ -93,7 +93,7 @@ static void gdt_set_segment(gdt_entry_t * entry, u8 access, u8 flags)
     entry->base_high = 0;
 }
 
-static void gdt_set_tss(gdt_entry_t * lo, gdt_entry_t * hi, u64 base, u32 limit)
+static void gdt_set_tss(struct gdt_entry * lo, struct gdt_entry * hi, u64 base, u32 limit)
 {
     lo->limit_low = (u16) (limit & 0xFFFF);
     lo->base_low = (u16) (base & 0xFFFF);

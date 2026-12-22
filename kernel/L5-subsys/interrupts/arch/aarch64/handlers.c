@@ -51,7 +51,7 @@ static char const * const k_source_labels[EXC_SRC_COUNT] = {
 /// @brief Print the full CPU register state captured in an interrupt frame.
 ///
 /// @param frame Interrupt frame captured by the entry path in vector_table.S.
-static void dump_registers(interrupt_frame_t const * frame);
+static void dump_registers(struct interrupt_frame const * frame);
 
 char const * interrupts_ec_mnemonic(u64 ec)
 {
@@ -115,7 +115,7 @@ bool interrupts_ec_has_fault_address(u64 ec)
     }
 }
 
-__noreturn void interrupts_dispatch(interrupt_frame_t const * frame)
+__noreturn void interrupts_dispatch(struct interrupt_frame const * frame)
 {
     u64 ec = ESR_EC(frame->esr);
 
@@ -131,7 +131,7 @@ __noreturn void interrupts_dispatch(interrupt_frame_t const * frame)
     kpanic("unhandled CPU exception (source %lu, EC 0x%02lx)", frame->source, ec);
 }
 
-static void dump_registers(interrupt_frame_t const * frame)
+static void dump_registers(struct interrupt_frame const * frame)
 {
     for (u32 i = 0; i < 31; ++i) {
         kprintf("  x%-2u=0x%016lx", i, frame->x[i]);

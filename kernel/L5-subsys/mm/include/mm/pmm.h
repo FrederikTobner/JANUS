@@ -34,11 +34,11 @@
 #include <janus/types.h>
 
 /// @brief PMM usage statistics
-typedef struct {
+struct mm_pmm_stats {
     u64 total_pages; ///< Total tracked page frames
     u64 free_pages;  ///< Currently free page frames
     u64 used_pages;  ///< Currently used page frames
-} mm_pmm_stats_t;
+};
 
 /// @brief Initialize the physical memory manager
 ///
@@ -53,7 +53,7 @@ typedef struct {
 /// @param kernel_phys_end  Physical end address of the kernel image
 /// @return JANUS_OK on success, JANUS_EINVAL if memmap is NULL,
 ///         JANUS_ENOMEM if no usable memory was found
-error_t mm_pmm_init(boot_memmap_t const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end);
+error_t mm_pmm_init(struct boot_memmap const * memmap, phys_addr_t kernel_phys_base, phys_addr_t kernel_phys_end);
 
 /// @brief Allocate one physical page frame (4 KiB)
 ///
@@ -77,6 +77,6 @@ void mm_pmm_free_page(phys_addr_t phys);
 /// @brief Query PMM usage statistics
 ///
 /// @param stats Output buffer for statistics (must not be NULL)
-void mm_pmm_get_stats(mm_pmm_stats_t * stats);
+void mm_pmm_get_stats(struct mm_pmm_stats * stats);
 
 #endif /* MM_PMM_H */

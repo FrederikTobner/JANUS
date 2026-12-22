@@ -67,91 +67,91 @@
 // clang-format on
 
 /// Memory map entry
-typedef struct {
+struct limine_memmap_entry {
     u64 base;
     u64 length;
     u64 type;
-} limine_memmap_entry_t;
+};
 
 /// Memory map response
-typedef struct {
+struct limine_memmap_response {
     u64 revision;
     u64 entry_count;
-    limine_memmap_entry_t ** entries;
-} limine_memmap_response_t;
+    struct limine_memmap_entry ** entries;
+};
 /// Entry point request
-typedef struct {
+struct limine_entry_point_request {
     u64 id[4];
     u64 revision;
     void * response;
     void (*entry)(void);
-} limine_entry_point_request_t;
+};
 
 /// Stack size request
-typedef struct {
+struct limine_stack_size_request {
     u64 id[4];
     u64 revision;
     void * response;
     u64 stack_size;
-} limine_stack_size_request_t;
+};
 
 /// HHDM (Higher Half Direct Map) request
-typedef struct {
+struct limine_hhdm_request {
     u64 id[4];
     u64 revision;
     void * response;
-} limine_hhdm_request_t;
+};
 
 /// Framebuffer request
-typedef struct {
+struct limine_framebuffer_request {
     u64 id[4];
     u64 revision;
     void * response;
-} limine_framebuffer_request_t;
+};
 
 /// Executable address request — provides kernel physical/virtual base
-typedef struct {
+struct limine_executable_address_request {
     u64 id[4];
     u64 revision;
     void * response;
-} limine_executable_address_request_t;
+};
 
 /// Memory map request — provides physical memory map
-typedef struct {
+struct limine_memmap_request {
     u64 id[4];
     u64 revision;
-    limine_memmap_response_t * response;
-} limine_memmap_request_t;
+    struct limine_memmap_response * response;
+};
 
 /// Base revision (protocol version)
-typedef struct {
+struct limine_base_revision {
     u64 magic[2];
     u64 revision;
-} limine_base_revision_t;
+};
 
 /// Generic response header (common to all responses)
-typedef struct {
+struct limine_response {
     u64 revision;
-} limine_response_t;
+};
 
 /// HHDM response — the offset to add to physical addresses
-typedef struct {
+struct limine_hhdm_response {
     u64 revision;
     u64 offset;
-} limine_hhdm_response_t;
+};
 
 /// Executable address response — kernel load addresses
-typedef struct {
+struct limine_executable_address_response {
     u64 revision;
     u64 physical_base;
     u64 virtual_base;
-} limine_executable_address_response_t;
+};
 
 /// Framebuffer memory model types
 #define LIMINE_FRAMEBUFFER_RGB 1
 
 /// Video mode descriptor
-typedef struct {
+struct limine_video_mode {
     u64 pitch;
     u64 width;
     u64 height;
@@ -163,10 +163,10 @@ typedef struct {
     u8 green_mask_shift;
     u8 blue_mask_size;
     u8 blue_mask_shift;
-} limine_video_mode_t;
+};
 
 /// Individual framebuffer descriptor
-typedef struct {
+struct limine_framebuffer {
     void * address;
     u64 width;
     u64 height;
@@ -184,15 +184,15 @@ typedef struct {
     void * edid;
     // Revision 1+
     u64 mode_count;
-    limine_video_mode_t ** modes;
-} limine_framebuffer_t;
+    struct limine_video_mode ** modes;
+};
 
 /// Framebuffer response — array of framebuffers
-typedef struct {
+struct limine_framebuffer_response {
     u64 revision;
     u64 framebuffer_count;
-    limine_framebuffer_t ** framebuffers;
-} limine_framebuffer_response_t;
+    struct limine_framebuffer ** framebuffers;
+};
 
 /// Memory map entry types
 #define LIMINE_MEMMAP_USABLE                 0

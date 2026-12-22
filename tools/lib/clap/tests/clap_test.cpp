@@ -41,8 +41,8 @@ extern "C" {
 class ClapParseTest : public ::testing::Test
 {
   protected:
-    static clap_arg_t const kArgs[];
-    static clap_parser_t const kParser;
+    static clap_arg const kArgs[];
+    static clap_parser const kParser;
 
     /// @brief Build a mutable argv vector from a list of string literals.
     /// The returned vector is null-terminated; no strings are owned.
@@ -57,7 +57,7 @@ class ClapParseTest : public ::testing::Test
     }
 };
 
-clap_arg_t const ClapParseTest::kArgs[] = {
+clap_arg const ClapParseTest::kArgs[] = {
     CLAP_POSITIONAL("input", "FILE", "Input file"),
     CLAP_POSITIONAL("output", "FILE", "Output file"),
     CLAP_POSITIONAL_OPT("prefix", "STRING", "Symbol prefix", "font"),
@@ -65,7 +65,7 @@ clap_arg_t const ClapParseTest::kArgs[] = {
     CLAP_OPTION_DEFAULT("format", 'f', "FMT", "Output format", "c"),
 };
 
-clap_parser_t const ClapParseTest::kParser = {
+clap_parser const ClapParseTest::kParser = {
     .name = "test",
     .version = "1.0.0",
     .about = "Test parser",
@@ -84,7 +84,7 @@ TEST_F(ClapParseTest, ParsesRequiredPositionals)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -100,7 +100,7 @@ TEST_F(ClapParseTest, UsesDefaultForAbsentOptionalPositional)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -115,7 +115,7 @@ TEST_F(ClapParseTest, OverridesDefaultWhenOptionalPositionalProvided)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -130,7 +130,7 @@ TEST_F(ClapParseTest, SetsFlagFromLongForm)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -145,7 +145,7 @@ TEST_F(ClapParseTest, SetsFlagFromShortForm)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -160,7 +160,7 @@ TEST_F(ClapParseTest, FlagIsFalseWhenAbsent)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -175,7 +175,7 @@ TEST_F(ClapParseTest, ParsesOptionLongFormWithEquals)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -190,7 +190,7 @@ TEST_F(ClapParseTest, ParsesOptionLongFormWithSpace)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -205,7 +205,7 @@ TEST_F(ClapParseTest, UsesDefaultForAbsentOption)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -221,7 +221,7 @@ TEST_F(ClapParseTest, TreatsTokensAfterDashDashAsPositionals)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);
@@ -237,7 +237,7 @@ TEST_F(ClapParseTest, ParsesInterleavedPositionalsAndOptions)
     int32_t argc = (int32_t) (argv.size() - 1);
 
     // Act
-    clap_result_t * result = clap_parse(&kParser, argc, argv.data());
+    clap_result * result = clap_parse(&kParser, argc, argv.data());
 
     // Assert
     ASSERT_NE(result, nullptr);

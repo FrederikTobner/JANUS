@@ -20,7 +20,7 @@
 /// @file gfx/surface.h
 /// @brief Drawable pixel-surface type and initializer.
 ///
-/// gfx_surface_t is a public struct callers embed it by value and own their own storage.
+/// struct gfx_surface is a public struct callers embed it by value and own their own storage.
 /// Use gfx_surface_init() to populate the fields. Pixel drawing operations are declared in <gfx/draw.h>.
 
 #include <janus/types.h>
@@ -30,7 +30,7 @@
 /// Backed by a framebuffer today; may back an off-screen buffer later.
 /// The struct is intentionally public so callers can embed surfaces by
 /// value, enabling multiple surfaces without heap allocation.
-typedef struct {
+struct gfx_surface {
     u8 volatile * base; ///< Pixel-plane base address
     u32 width;          ///< Width in pixels
     u32 height;         ///< Height in pixels
@@ -39,12 +39,12 @@ typedef struct {
     u8 red_shift;       ///< Red channel bit position
     u8 green_shift;     ///< Green channel bit position
     u8 blue_shift;      ///< Blue channel bit position
-} gfx_surface_t;
+};
 
 /// @brief Initialize a caller-owned surface.
 ///
 /// No allocation; no singleton. The caller provides the storage.
-/// Narrowing from display_info_t'surface u64 geometry to u32 happens here —
+/// Narrowing from struct display_info'surface u64 geometry to u32 happens here —
 /// casts are explicit to satisfy -Wconversion.
 ///
 /// @param surface        Surface to initialize.
@@ -56,7 +56,7 @@ typedef struct {
 /// @param r_shift  Red channel bit position.
 /// @param g_shift  Green channel bit position.
 /// @param b_shift  Blue channel bit position.
-void gfx_surface_init(gfx_surface_t * surface,
+void gfx_surface_init(struct gfx_surface * surface,
                       void * base,
                       u32 width,
                       u32 height,

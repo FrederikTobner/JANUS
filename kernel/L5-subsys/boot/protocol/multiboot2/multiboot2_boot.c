@@ -43,19 +43,20 @@ static void const * g_mb2_info;
 ///
 /// @param boot_context Boot context to populate
 /// @param fb Multiboot2 framebuffer tag to parse
-static __cold void parse_framebuffer_tag(boot_context_t * boot_context, multiboot_tag_framebuffer_t const * fb);
+static __cold void parse_framebuffer_tag(struct boot_context * boot_context,
+                                         struct multiboot_tag_framebuffer const * fb);
 
-/// Translate a single Multiboot2 memory type to mem_region_type_t.
+/// Translate a single Multiboot2 memory type to enum mem_region_type.
 ///
-///@param mb2_type Multiboot2 memory type (from multiboot_mmap_entry_t.type)
-/// @return Canonical mem_region_type_t
-static mem_region_type_t translate_mmap_type(u32 mb2_type);
+///@param mb2_type Multiboot2 memory type (from struct multiboot_mmap_entry.type)
+/// @return Canonical enum mem_region_type
+static enum mem_region_type translate_mmap_type(u32 mb2_type);
 
 /// Parse a Multiboot2 memory-map tag and populate boot_context->memmap
 ///
 /// @param boot_context Boot context to populate
 /// @param mmap_tag Multiboot2 memory-map tag to parse
-static __cold void parse_mmap_tag(boot_context_t * boot_context, multiboot_tag_mmap_t const * mmap_tag);
+static __cold void parse_mmap_tag(struct boot_context * boot_context, struct multiboot_tag_mmap const * mmap_tag);
 
 /// @brief Stash Multiboot2 boot info from CPU registers
 ///
@@ -77,12 +78,12 @@ void boot_multiboot2_stash_bootinfo(u32 magic, void const * info)
 ///
 /// @param boot_context Boot context to populate
 /// @return 0 on success, non-zero on failure
-__cold error_t boot_init(boot_context_t * boot_context)
+__cold error_t boot_init(struct boot_context * boot_context)
 {
     return boot_multiboot2_parse_info(boot_context, g_mb2_magic, g_mb2_info);
 }
 
-__cold error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 magic, void const * info)
+__cold error_t boot_multiboot2_parse_info(struct boot_context * boot_context, u32 magic, void const * info)
 {
     if (UNLIKELY(magic != MULTIBOOT2_BOOTLOADER_MAGIC)) {
         return JANUS_ENODEV; // Magic number mismatch - not booted by a Multiboot2-compliant bootloader
@@ -97,28 +98,28 @@ __cold error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 mag
     boot_context->kernel_virt_base = 0;
     boot_context->kernel_phys_end = (phys_addr_t) kernel_end;
     boot_context->memmap.count = 0;
-    display_info_t const none_display = {.mode = DISPLAY_MODE_NONE};
+    struct display_info const none_display = {.mode = DISPLAY_MODE_NONE};
     boot_context->display = none_display;
 
-    multiboot_info_t * const mb2_info = (multiboot_info_t *) (phys_addr_t) info;
-    if (UNLIKELY(mb2_info->total_size < sizeof(multiboot_info_t))) {
+    struct multiboot_info * const mb2_info = (struct multiboot_info *) (phys_addr_t) info;
+    if (UNLIKELY(mb2_info->total_size < sizeof(struct multiboot_info))) {
         return JANUS_EINVAL; // Truncated info block — cannot contain even a well-formed end tag
     }
 
     u8 const * const tags_end = (u8 const *) mb2_info + mb2_info->total_size;
-    multiboot_tag_t * tag = multiboot_first_tag(mb2_info);
-    while ((u8 const *) tag + sizeof(multiboot_tag_t) <= tags_end) {
+    struct multiboot_tag * tag = multiboot_first_tag(mb2_info);
+    while ((u8 const *) tag + sizeof(struct multiboot_tag) <= tags_end) {
         if (multiboot_is_end_tag(tag)) {
             break;
         }
         // A tag smaller than its own header would never advance the cursor so we reject it to avoid an infinite loop.
-        if (UNLIKELY(tag->size < sizeof(multiboot_tag_t))) {
+        if (UNLIKELY(tag->size < sizeof(struct multiboot_tag))) {
             return JANUS_EINVAL;
         }
         if (tag->type == MULTIBOOT2_TAG_FRAMEBUFFER) {
-            parse_framebuffer_tag(boot_context, (multiboot_tag_framebuffer_t const *) tag);
+            parse_framebuffer_tag(boot_context, (struct multiboot_tag_framebuffer const *) tag);
         } else if (tag->type == MULTIBOOT2_TAG_MMAP) {
-            parse_mmap_tag(boot_context, (multiboot_tag_mmap_t const *) tag);
+            parse_mmap_tag(boot_context, (struct multiboot_tag_mmap const *) tag);
         }
         tag = multiboot_next_tag(tag);
     }
@@ -126,10 +127,11 @@ __cold error_t boot_multiboot2_parse_info(boot_context_t * boot_context, u32 mag
     return JANUS_OK;
 }
 
-static __cold void parse_framebuffer_tag(boot_context_t * boot_context, multiboot_tag_framebuffer_t const * fb)
+static __cold void parse_framebuffer_tag(struct boot_context * boot_context,
+                                         struct multiboot_tag_framebuffer const * fb)
 {
     if (fb->fb_type == MULTIBOOT2_FRAMEBUFFER_TYPE_RGB) {
-        display_info_t const fb_display = {
+        struct display_info const fb_display = {
             .mode = DISPLAY_MODE_FRAMEBUFFER,
             .framebuffer = (u8 *) (phys_addr_t) fb->addr,
             .width = fb->width,
@@ -142,12 +144,12 @@ static __cold void parse_framebuffer_tag(boot_context_t * boot_context, multiboo
         };
         boot_context->display = fb_display;
     } else if (fb->fb_type == MULTIBOOT2_FRAMEBUFFER_TYPE_EGA_TEXT) {
-        display_info_t const vga_display = {.mode = DISPLAY_MODE_VGA_TEXT};
+        struct display_info const vga_display = {.mode = DISPLAY_MODE_VGA_TEXT};
         boot_context->display = vga_display;
     }
 }
 
-static mem_region_type_t translate_mmap_type(u32 mb2_type)
+static enum mem_region_type translate_mmap_type(u32 mb2_type)
 {
     switch (mb2_type) {
     case MULTIBOOT2_MEMORY_AVAILABLE:
@@ -164,18 +166,18 @@ static mem_region_type_t translate_mmap_type(u32 mb2_type)
     }
 }
 
-static __cold void parse_mmap_tag(boot_context_t * boot_context, multiboot_tag_mmap_t const * mmap_tag)
+static __cold void parse_mmap_tag(struct boot_context * boot_context, struct multiboot_tag_mmap const * mmap_tag)
 {
     u32 const entry_size = mmap_tag->entry_size;
     u8 const * cursor = (u8 const *) mmap_tag->entries;
     u8 const * const end = (u8 const *) mmap_tag + mmap_tag->size;
 
-    if (entry_size < sizeof(multiboot_mmap_entry_t)) {
+    if (entry_size < sizeof(struct multiboot_mmap_entry)) {
         return; // Invalid entry size - cannot parse memory map
     }
 
     while (cursor + entry_size <= end && boot_context->memmap.count < BOOT_MEMMAP_MAX_ENTRIES) {
-        multiboot_mmap_entry_t const * src = (multiboot_mmap_entry_t const *) cursor;
+        struct multiboot_mmap_entry const * src = (struct multiboot_mmap_entry const *) cursor;
         u32 const idx = boot_context->memmap.count;
         boot_context->memmap.entries[idx].base = (phys_addr_t) src->addr;
         boot_context->memmap.entries[idx].length = src->len;

@@ -31,7 +31,7 @@ extern "C" {
 class PsfParseTest : public ::testing::Test
 {
   protected:
-    psf_font_t font{};
+    psf_font font{};
 
     void TearDown() override
     {
@@ -177,7 +177,7 @@ struct InvalidPsfInput {
 class PsfInvalidInputTest : public ::testing::TestWithParam<InvalidPsfInput>
 {
   protected:
-    psf_font_t font{};
+    psf_font font{};
 
     void TearDown() override
     {
@@ -268,7 +268,7 @@ INSTANTIATE_TEST_SUITE_P(InvalidPsfInputs,
 class PsfFreeTest : public ::testing::Test
 {
   protected:
-    psf_font_t font{};
+    psf_font font{};
 };
 
 TEST_F(PsfFreeTest, HandlesNullPointer)

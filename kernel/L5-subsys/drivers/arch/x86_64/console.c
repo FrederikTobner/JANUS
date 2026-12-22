@@ -22,7 +22,7 @@
 #include <arch/shared/drivers/fb_console.h>
 #include <janus/attributes.h>
 
-__cold console_ops_t const * arch_console_probe(display_info_t const * cfg)
+__cold struct console_ops const * arch_console_probe(struct display_info const * cfg)
 {
     switch (cfg->mode) {
     case DISPLAY_MODE_VGA_TEXT:

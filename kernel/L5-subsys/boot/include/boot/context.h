@@ -21,8 +21,8 @@
 /// @brief Boot context — protocol-agnostic boot information
 ///
 /// Provides boot protocol types and the boot_init() entry point.
-/// The boot_context_t struct is public (per Coding-Style.md) —
-/// consumers access fields directly.
+/// struct boot_context is public (see "Structure Encapsulation" in
+/// docs/03-conventions.md): consumers access its fields directly.
 
 #include <contracts/display.h>
 #include <contracts/memmap.h>
@@ -30,25 +30,25 @@
 #include <janus/types.h>
 
 /// @brief Boot protocol identifier
-typedef enum {
+enum boot_protocol {
     BOOT_PROTOCOL_UNKNOWN = 0,
     BOOT_PROTOCOL_MULTIBOOT2,
     BOOT_PROTOCOL_LIMINE,
-} boot_protocol;
+};
 
 /// @brief Boot context — populated once during init, immutable after
 ///
 /// Contains all boot-protocol-derived information needed by the kernel.
-/// Public struct per Coding-Style.md: consumers access fields directly.
-typedef struct {
-    boot_protocol protocol;       ///< Which boot protocol was used
+/// Public struct: consumers access its fields directly.
+struct boot_context {
+    enum boot_protocol protocol;  ///< Which boot protocol was used
     u64 hhdm_offset;              ///< Higher Half Direct Map offset (0 for identity-mapped)
     phys_addr_t kernel_phys_base; ///< Kernel physical base address
     virt_addr_t kernel_virt_base; ///< Kernel virtual base address
-    display_info_t display;       ///< Display config (check display.mode for availability)
+    struct display_info display;  ///< Display config (check display.mode for availability)
     phys_addr_t kernel_phys_end;  ///< Physical end address of kernel image
-    boot_memmap_t memmap;         ///< Physical memory map
-} boot_context_t;
+    struct boot_memmap memmap;    ///< Physical memory map
+};
 
 /// @brief Initialize boot context from the active boot protocol
 ///
@@ -58,6 +58,6 @@ typedef struct {
 ///
 /// @param boot_context Boot context to populate
 /// @return JANUS_OK on success, or a negative JANUS_E* error code on failure
-error_t boot_init(boot_context_t * boot_context);
+error_t boot_init(struct boot_context * boot_context);
 
 #endif /* BOOT_CONTEXT_H */

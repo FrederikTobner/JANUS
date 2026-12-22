@@ -24,6 +24,9 @@ For plain one-dimensional arrays, standard subscript notation is perfectly accep
 
 Structures are defined publicly in their owning module's header by default, rather than being hidden behind opaque pointer typedefs.
 The practical rule is that a struct should only be made opaque when its internal representation genuinely varies at runtime and that variation needs to be hidden from consumers.
+An opaque type is also the only kind of struct that may get a typedef (see [Type Names](#type-names)).
+
+A header that only passes a struct by pointer declares it (`struct boot_context;`) instead of including the header that defines it.
 
 ### East-Const
 
@@ -31,9 +34,9 @@ The practical rule is that a struct should only be made opaque when its internal
 This placement reads consistently from left to right and eliminates the ambiguity that arises when `const` precedes a pointer type:
 
 ```c
-char const * message;          // pointer to const char
-boot_context_t const * ctx;    // pointer to const boot_context_t
-char * const fixed_ptr;        // const pointer to mutable char
+char const * message;              // pointer to const char
+struct boot_context const * ctx;   // pointer to const struct boot_context
+char * const fixed_ptr;            // const pointer to mutable char
 ```
 
 ### Documentation
@@ -60,21 +63,34 @@ go at the end of the file.
 
 ## Naming
 
-### Type Suffixes
+### Type Names
 
-All custom types carry the `_t` suffix. Structure tags match the typedef name without the suffix so that both the tag and the typedef can be used:
-
-```c
-typedef struct linked_list linked_list_t;
-typedef struct ring_buffer ring_buffer_t;
-```
-
-Address types distinguish physical from virtual to prevent the silent bugs that arise from mixing them:
+Structs and enums are not typedef'd, as in the Linux kernel. Every use spells out the keyword, so a reader always sees whether a name is a struct, an enum or something else:
 
 ```c
-typedef uint64_t phys_addr_t;  // physical address
-typedef uint64_t virt_addr_t;  // virtual address
+struct boot_context {
+    enum boot_protocol protocol;
+    /* ... */
+};
+
+error_t boot_init(struct boot_context * boot_context);
 ```
+
+Packing and alignment attributes follow the closing brace (`struct gdt_ptr { ... } __packed;`).
+
+Typedefs remain for three kinds of types:
+
+- **Integer types** carry the `_t` suffix. Address types distinguish physical from virtual to prevent the silent bugs that arise from mixing them:
+
+  ```c
+  typedef __u64 phys_addr_t;  // physical address
+  typedef __u64 virt_addr_t;  // virtual address
+  ```
+
+- **Callback types** (function pointers) carry the `_fn` suffix, e.g. `typedef void (*kio_putc_fn)(char c);`.
+- **Opaque types**, whose definition is hidden from consumers, may be a typedef (see [Structure Encapsulation](#structure-encapsulation)). The kernel has none today.
+
+C++ code (the tool tests) refers to the same types without the keyword, as C++ allows.
 
 ### Function Prefixes
 

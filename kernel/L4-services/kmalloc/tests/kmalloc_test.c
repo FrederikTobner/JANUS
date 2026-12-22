@@ -116,26 +116,26 @@ KTEST(kmalloc, krealloc_across_size_classes_moves_data)
 
 KTEST(kmalloc, krealloc_null_allocates_and_zero_size_frees)
 {
-    kmalloc_stats_t before;
+    struct kmalloc_stats before;
     kmalloc_get_stats(&before);
 
     void * const ptr = krealloc(NULL, 64);
     KTEST_ASSERT_NOT_NULL(ptr);
     KTEST_EXPECT_NULL(krealloc(ptr, 0));
 
-    kmalloc_stats_t after;
+    struct kmalloc_stats after;
     kmalloc_get_stats(&after);
     KTEST_EXPECT_EQ(after.bytes_in_use, before.bytes_in_use);
 }
 
 KTEST(kmalloc, kfree_null_changes_nothing)
 {
-    kmalloc_stats_t before;
+    struct kmalloc_stats before;
     kmalloc_get_stats(&before);
 
     kfree(NULL);
 
-    kmalloc_stats_t after;
+    struct kmalloc_stats after;
     kmalloc_get_stats(&after);
     KTEST_EXPECT_MEM_EQ(&after, &before, sizeof(before));
 }
@@ -144,7 +144,7 @@ KTEST(kmalloc, stats_count_a_batch_of_allocations)
 {
     void * ptrs[KMALLOC_TEST_BATCH_SIZE]; // every entry is set below
 
-    kmalloc_stats_t before;
+    struct kmalloc_stats before;
     kmalloc_get_stats(&before);
 
     for (u64 i = 0; i < KMALLOC_TEST_BATCH_SIZE; ++i) {
@@ -152,7 +152,7 @@ KTEST(kmalloc, stats_count_a_batch_of_allocations)
         KTEST_EXPECT_NOT_NULL(ptrs[i]);
     }
 
-    kmalloc_stats_t mid;
+    struct kmalloc_stats mid;
     kmalloc_get_stats(&mid);
     KTEST_EXPECT_EQ(mid.alloc_count - before.alloc_count, (u64) KMALLOC_TEST_BATCH_SIZE);
 
@@ -160,7 +160,7 @@ KTEST(kmalloc, stats_count_a_batch_of_allocations)
         kfree(ptrs[i]);
     }
 
-    kmalloc_stats_t after;
+    struct kmalloc_stats after;
     kmalloc_get_stats(&after);
     KTEST_EXPECT_EQ(after.free_count - mid.free_count, (u64) KMALLOC_TEST_BATCH_SIZE);
     KTEST_EXPECT_EQ(after.bytes_in_use, before.bytes_in_use);
@@ -171,7 +171,7 @@ KTEST(kmalloc, slab_grows_and_returns_its_pages)
     // Static: 300 pointers are too much for the kernel stack.
     static void * ptrs[KMALLOC_TEST_SLAB_OVERFLOW_COUNT];
 
-    kmalloc_stats_t before;
+    struct kmalloc_stats before;
     kmalloc_get_stats(&before);
 
     for (u64 i = 0; i < KMALLOC_TEST_SLAB_OVERFLOW_COUNT; ++i) {
@@ -179,7 +179,7 @@ KTEST(kmalloc, slab_grows_and_returns_its_pages)
         KTEST_EXPECT_NOT_NULL(ptrs[i]);
     }
 
-    kmalloc_stats_t mid;
+    struct kmalloc_stats mid;
     kmalloc_get_stats(&mid);
     KTEST_EXPECT_TRUE(mid.pages_in_use > before.pages_in_use);
 
@@ -188,7 +188,7 @@ KTEST(kmalloc, slab_grows_and_returns_its_pages)
         ptrs[i] = NULL;
     }
 
-    kmalloc_stats_t after;
+    struct kmalloc_stats after;
     kmalloc_get_stats(&after);
     KTEST_EXPECT_EQ(after.pages_in_use, before.pages_in_use);
 }

@@ -49,7 +49,7 @@
 /// The four groups are {Current EL SP0, Current EL SPx, Lower EL AArch64, Lower EL AArch32}, each with the four types
 /// {Synchronous, IRQ, FIQ, SError}. The kernel runs at EL1h (SPx) with no EL0, so genuine faults arrive as
 /// EXC_SRC_CUR_SPX_SYNC. Every other slot is populated defensively.
-typedef enum {
+enum exc_source {
     EXC_SRC_CUR_SP0_SYNC = 0, ///< Current EL, SP0, Synchronous
     EXC_SRC_CUR_SP0_IRQ,      ///< Current EL, SP0, IRQ
     EXC_SRC_CUR_SP0_FIQ,      ///< Current EL, SP0, FIQ
@@ -67,7 +67,7 @@ typedef enum {
     EXC_SRC_LOWER_A32_FIQ,    ///< Lower EL, AArch32, FIQ
     EXC_SRC_LOWER_A32_SERROR, ///< Lower EL, AArch32, SError
     EXC_SRC_COUNT             ///< Number of vector-table entries (16)
-} exc_source_t;
+};
 
 /// @brief Map an exception class (EC) to a human-readable mnemonic.
 /// @param ec Exception class, i.e. ESR_EL1[31:26].
@@ -75,7 +75,7 @@ typedef enum {
 char const * interrupts_ec_mnemonic(u64 ec);
 
 /// @brief Map an entry-source index to a human-readable label.
-/// @param source Entry-source index 0..15 (see exc_source_t).
+/// @param source Entry-source index 0..15 (see enum exc_source).
 /// @return A static label string; a generic fallback for out-of-range indices.
 char const * interrupts_source_label(u64 source);
 

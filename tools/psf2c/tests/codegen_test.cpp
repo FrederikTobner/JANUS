@@ -37,7 +37,7 @@ extern "C" {
 class CodegenTest : public ::testing::Test
 {
   protected:
-    psf_font_t font{};
+    psf_font font{};
     std::string temp_file;
     FILE * output_file = nullptr;
 

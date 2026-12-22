@@ -27,9 +27,9 @@
 #define MEM_TEST_SIZE 32
 
 /// Large enough that GCC and Clang copy it with a memcpy call instead of inline moves.
-typedef struct {
+struct mem_test_block {
     u64 words[32];
-} mem_test_block_t;
+};
 
 /// The pattern byte stored at index @p i.
 static u8 pattern(u64 i);
@@ -160,9 +160,9 @@ KTEST(mem, compiler_generated_calls_work)
         KTEST_EXPECT_EQ(zeros[i], 0U);
     }
 
-    static mem_test_block_t source;
+    static struct mem_test_block source;
     fill_pattern((u8 *) &source, sizeof(source));
-    mem_test_block_t const copy = source;
+    struct mem_test_block const copy = source;
     KTEST_EXPECT_MEM_EQ(&copy, &source, sizeof(source));
 }
 

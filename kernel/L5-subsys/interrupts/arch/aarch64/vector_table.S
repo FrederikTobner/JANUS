@@ -25,7 +25,7 @@
  * syndrome system registers, and calls interrupts_dispatch(frame).
  *
  * Field offsets and the frame size come from the shared frame.h so the layout
- * stays in lockstep with interrupt_frame_t (STATIC_ASSERTs there enforce it).
+ * stays in lockstep with struct interrupt_frame (STATIC_ASSERTs there enforce it).
  * The file is named .S so the C preprocessor runs and can include that header.
  */
 
@@ -112,7 +112,7 @@ exc_common:
     mrs     x1, far_el1
     str     x1, [sp, #FRAME_OFF_FAR]
 
-    // x0 = interrupt_frame_t *; dispatch is __noreturn for fatal faults.
+    // x0 = struct interrupt_frame *; dispatch is __noreturn for fatal faults.
     mov     x0, sp
     bl      interrupts_dispatch
 

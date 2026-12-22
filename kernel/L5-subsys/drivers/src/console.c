@@ -18,7 +18,7 @@
 /// @brief Text console terminal policy.
 ///
 /// Handles cursor tracking, line wrap, scrolling, and character
-/// classification.  Delegates all device I/O to the console_ops_t
+/// classification.  Delegates all device I/O to the struct console_ops
 /// returned by arch_console_probe().  No fixed-size shadow buffer —
 /// device state lives in the device backend.
 
@@ -27,19 +27,19 @@
 #include <janus/attributes.h>
 #include <janus/errno.h>
 
-typedef struct {
+struct console_state {
     u16 cursor_x;
     u16 cursor_y;
     u16 screen_width;
     u16 screen_height;
     u8 current_fg;
     u8 current_bg;
-} console_state_t;
+};
 
-static console_ops_t const * g_console;
-static console_state_t g_con;
+static struct console_ops const * g_console;
+static struct console_state g_con;
 
-__cold error_t drivers_console_init(display_info_t const * cfg)
+__cold error_t drivers_console_init(struct display_info const * cfg)
 {
     g_console = arch_console_probe(cfg);
     if (g_console == NULL) {
@@ -98,7 +98,7 @@ void drivers_console_puts(char const * str)
     }
 }
 
-void drivers_console_set_color(console_color_t fg, console_color_t bg)
+void drivers_console_set_color(enum console_color fg, enum console_color bg)
 {
     g_con.current_fg = (u8) fg;
     g_con.current_bg = (u8) bg;

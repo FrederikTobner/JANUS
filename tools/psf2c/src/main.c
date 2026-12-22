@@ -37,7 +37,7 @@
 /// Return the part of @p path after its last '/'.
 static char const * psf2c_basename(char const * path);
 
-static clap_arg_t const ARGS[] = {
+static struct clap_arg const ARGS[] = {
     CLAP_POSITIONAL("input", "FILE", "Input PSF font file (.psf or .psf.gz)"),
     CLAP_POSITIONAL("header", "FILE", "Output C header file (dimension macros, table declaration)"),
     CLAP_POSITIONAL("source", "FILE", "Output C source file (table definition)"),
@@ -47,7 +47,7 @@ static clap_arg_t const ARGS[] = {
     CLAP_FLAG("verbose", 'v', "Print font information after conversion"),
 };
 
-static clap_parser_t const PARSER = {
+static struct clap_parser const PARSER = {
     .name = "psf2c",
     .version = "0.2.0",
     .about = "Convert a PSF font file to a C header and source file for use in the kernel",
@@ -57,7 +57,7 @@ static clap_parser_t const PARSER = {
 
 int main(int argc, char * argv[])
 {
-    clap_result_t * result = clap_parse(&PARSER, argc, argv);
+    struct clap_result * result = clap_parse(&PARSER, argc, argv);
 
     char const * input_path = clap_get(result, &PARSER, "input");
     char const * header_path = clap_get(result, &PARSER, "header");
@@ -86,7 +86,7 @@ int main(int argc, char * argv[])
     }
 
     /* Parse PSF data */
-    psf_font_t font;
+    struct psf_font font;
     if (psf_parse(file_data, file_size, &font) != 0) {
         free(file_data);
         return 1;

@@ -23,12 +23,12 @@
 #include <janus/types.h>
 
 /// @brief kmalloc heap usage statistics
-typedef struct {
+struct kmalloc_stats {
     u64 bytes_in_use;
     u64 pages_in_use;
     u64 alloc_count;
     u64 free_count;
-} kmalloc_stats_t;
+};
 
 /// @brief Callback type used to allocate one physical page for slab growth.
 typedef phys_addr_t (*kmalloc_page_alloc_fn)(void);
@@ -83,7 +83,7 @@ void * krealloc(void * ptr, u64 new_size);
 void kfree(void * ptr);
 
 /// @brief Get statistics about the kernel heap usage
-/// @param stats A pointer to a kmalloc_stats_t structure to be filled with the current heap usage statistics
-void kmalloc_get_stats(kmalloc_stats_t * stats);
+/// @param stats Pointer to the struct kmalloc_stats to be filled with the current heap usage statistics
+void kmalloc_get_stats(struct kmalloc_stats * stats);
 
 #endif // JANUS_SLAB_ALLOCATOR_H

@@ -24,8 +24,8 @@
 #include <arch/shared/drivers/framebuffer.h>
 #include <gfx/draw.h>
 
-__cold void
-arch_framebuffer_draw_char(framebuffer_state_t const * state, u16 column, u16 row, char c, u8 foreground, u8 background)
+__cold void arch_framebuffer_draw_char(
+    struct framebuffer_state const * state, u16 column, u16 row, char c, u8 foreground, u8 background)
 {
     if (UNLIKELY(!state->surface.base || column >= state->text_width || row >= state->text_height)) {
         return;

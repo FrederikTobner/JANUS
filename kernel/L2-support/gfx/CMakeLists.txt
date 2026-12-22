@@ -1,7 +1,7 @@
 # CMake configuration for the gfx library
 #
 # Provides:
-#   gfx_surface_t                             — drawable pixel surface (public struct)
+#   struct gfx_surface                        — drawable pixel surface (public struct)
 #   gfx_surface_init                          — surface initializer
 #   gfx_surface_put_pixel / fill_rect         — pixel primitives
 #   gfx_surface_blit_mono                     — 1-bpp mono-bitmap blit

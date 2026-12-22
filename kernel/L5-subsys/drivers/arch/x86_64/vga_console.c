@@ -30,7 +30,7 @@ static void vga_clear_op(u8 fg, u8 bg);
 static void vga_set_cursor_op(u16 x, u16 y);
 static void vga_get_size(u16 * w, u16 * h);
 
-static console_ops_t const vga_console_backend = {
+static struct console_ops const vga_console_backend = {
     vga_put_cell,
     vga_scroll_op,
     vga_clear_op,
@@ -38,7 +38,7 @@ static console_ops_t const vga_console_backend = {
     vga_get_size,
 };
 
-__cold console_ops_t const * arch_vga_console_init(__unused display_info_t const * cfg)
+__cold struct console_ops const * arch_vga_console_init(__unused struct display_info const * cfg)
 {
     g_vga = (u16 volatile *) VGA_BUFFER_PHYS;
     return &vga_console_backend;

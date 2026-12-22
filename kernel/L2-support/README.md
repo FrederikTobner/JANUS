@@ -13,7 +13,7 @@ More information about the module can be found in its [README](fmt/README.md)
 
 ### gfx
 
-Provides stateless pixel primitives operating on a `gfx_surface_t`. like pixel write, filled-rectangle fill, mono-bitmap blit, and scanline-copy scroll.
+Provides stateless pixel primitives operating on a `struct gfx_surface`. like pixel write, filled-rectangle fill, mono-bitmap blit, and scanline-copy scroll.
 
 More information about the module can be found in its [README](gfx/README.md)
 

@@ -21,10 +21,17 @@
 #include <gfx/surface.h>
 #include <janus/attributes.h>
 
-static void gfx_write_pixel(gfx_surface_t const * surface, u32 x, u32 y, u32 rgb);
+static void gfx_write_pixel(struct gfx_surface const * surface, u32 x, u32 y, u32 rgb);
 
-__cold void gfx_surface_init(
-    gfx_surface_t * surface, void * base, u32 width, u32 height, u32 pitch, u16 bpp, u8 r_shift, u8 g_shift, u8 b_shift)
+__cold void gfx_surface_init(struct gfx_surface * surface,
+                             void * base,
+                             u32 width,
+                             u32 height,
+                             u32 pitch,
+                             u16 bpp,
+                             u8 r_shift,
+                             u8 g_shift,
+                             u8 b_shift)
 {
     surface->base = (u8 volatile *) base;
     surface->width = width;
@@ -36,7 +43,7 @@ __cold void gfx_surface_init(
     surface->blue_shift = b_shift;
 }
 
-__hot void gfx_surface_put_pixel(gfx_surface_t const * surface, u32 x, u32 y, u32 rgb)
+__hot void gfx_surface_put_pixel(struct gfx_surface const * surface, u32 x, u32 y, u32 rgb)
 {
     if (UNLIKELY(!surface->base || x >= surface->width || y >= surface->height)) {
         return;
@@ -44,7 +51,7 @@ __hot void gfx_surface_put_pixel(gfx_surface_t const * surface, u32 x, u32 y, u3
     gfx_write_pixel(surface, x, y, rgb);
 }
 
-__hot void gfx_surface_fill_rect(gfx_surface_t const * surface, u32 x, u32 y, u32 w, u32 h, u32 rgb)
+__hot void gfx_surface_fill_rect(struct gfx_surface const * surface, u32 x, u32 y, u32 w, u32 h, u32 rgb)
 {
     if (UNLIKELY(!surface->base)) {
         return;
@@ -65,7 +72,7 @@ __hot void gfx_surface_fill_rect(gfx_surface_t const * surface, u32 x, u32 y, u3
 }
 
 __hot void gfx_surface_blit_mono(
-    gfx_surface_t const * surface, u32 x, u32 y, u8 const * bitmap, u32 width, u32 height, u32 fg_rgb, u32 bg_rgb)
+    struct gfx_surface const * surface, u32 x, u32 y, u8 const * bitmap, u32 width, u32 height, u32 fg_rgb, u32 bg_rgb)
 {
     if (UNLIKELY(!surface->base || !bitmap)) {
         return;
@@ -89,7 +96,7 @@ __hot void gfx_surface_blit_mono(
     }
 }
 
-__hot void gfx_surface_scroll(gfx_surface_t const * surface, u32 dy, u32 fill_rgb)
+__hot void gfx_surface_scroll(struct gfx_surface const * surface, u32 dy, u32 fill_rgb)
 {
     if (UNLIKELY(!surface->base)) {
         return;
@@ -112,7 +119,7 @@ __hot void gfx_surface_scroll(gfx_surface_t const * surface, u32 dy, u32 fill_rg
     gfx_surface_fill_rect(surface, 0, surface->height - dy, surface->width, dy, fill_rgb);
 }
 
-static void gfx_write_pixel(gfx_surface_t const * surface, u32 x, u32 y, u32 rgb)
+static void gfx_write_pixel(struct gfx_surface const * surface, u32 x, u32 y, u32 rgb)
 {
     if (UNLIKELY(surface->bpp != 32 && surface->bpp != 24)) {
         return;

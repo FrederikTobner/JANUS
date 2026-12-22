@@ -33,6 +33,6 @@
 /// the PMM hands out pages.
 ///
 /// @return Pointer to the boot context, never NULL.
-boot_context_t const * kmain_boot_context(void);
+struct boot_context const * kmain_boot_context(void);
 
 #endif /* KMAIN_BOOT_INFO_H */

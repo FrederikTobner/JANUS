@@ -28,8 +28,8 @@
 /// Table of entry-stub addresses, defined in isr.asm.
 extern u64 isr_stub_table[IDT_ENTRIES];
 
-static idt_entry_t g_idt[IDT_ENTRIES];
-static idt_ptr_t g_idtr;
+static struct idt_entry g_idt[IDT_ENTRIES];
+static struct idt_ptr g_idtr;
 
 /// @brief Write one 16-byte interrupt gate descriptor into the IDT.
 ///
@@ -53,7 +53,7 @@ __cold void arch_idt_install(void)
 
 static void idt_set_gate(u8 vec, u64 handler, u8 type, u8 ist)
 {
-    idt_entry_t * entry = &g_idt[vec];
+    struct idt_entry * entry = &g_idt[vec];
     entry->offset_low = (u16) (handler & 0xFFFF);
     entry->offset_mid = (u16) ((handler >> 16) & 0xFFFF);
     entry->offset_high = (u32) (handler >> 32);

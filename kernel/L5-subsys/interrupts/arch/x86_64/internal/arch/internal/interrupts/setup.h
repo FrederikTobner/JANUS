@@ -39,6 +39,6 @@ void arch_idt_install(void);
 /// Never returns.
 ///
 /// @param frame Snapshot of CPU state captured by the entry stub.
-__noreturn void interrupts_dispatch(interrupt_frame_t const * frame);
+__noreturn void interrupts_dispatch(struct interrupt_frame const * frame);
 
 #endif /* X86_64_INTERNAL_INTERRUPTS_SETUP_H */

@@ -17,7 +17,7 @@
 /// @file arch/shared/drivers/fb_console.c
 /// @brief Framebuffer text-console backend implementation.
 ///
-/// Implements the console_ops_t interface for a linear RGB framebuffer.
+/// Implements the struct console_ops interface for a linear RGB framebuffer.
 /// Character drawing is delegated to arch_framebuffer_draw_char(); scroll and
 /// clear are implemented with gfx_surface_scroll / gfx_surface_fill_rect.
 
@@ -27,7 +27,7 @@
 #include <gfx/draw.h>
 #include <janus/attributes.h>
 
-static framebuffer_state_t g_fb;
+static struct framebuffer_state g_fb;
 
 static void fb_put_cell(u16 x, u16 y, char c, u8 fg, u8 bg);
 static void fb_scroll(u8 fg, u8 bg);
@@ -35,7 +35,7 @@ static void fb_clear(u8 fg, u8 bg);
 static void fb_set_cursor(u16 x, u16 y);
 static void fb_get_size(u16 * w, u16 * h);
 
-static console_ops_t const fb_console_backend = {
+static struct console_ops const fb_console_backend = {
     fb_put_cell,
     fb_scroll,
     fb_clear,
@@ -43,7 +43,7 @@ static console_ops_t const fb_console_backend = {
     fb_get_size,
 };
 
-__cold console_ops_t const * arch_fb_console_init(display_info_t const * cfg)
+__cold struct console_ops const * arch_fb_console_init(struct display_info const * cfg)
 {
     framebuffer_init(&g_fb, cfg);
     return &fb_console_backend;

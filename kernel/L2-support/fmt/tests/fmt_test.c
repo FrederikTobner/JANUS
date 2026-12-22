@@ -27,10 +27,10 @@
 #define FMT_TEST_BUFFER 64
 
 /// What capture_putc() collected: the text (truncated to fit) and the full length.
-typedef struct {
+struct capture {
     char text[FMT_TEST_BUFFER];
     u64 length;
-} capture_t;
+};
 
 static u64 string_length(char const * text);
 
@@ -40,7 +40,7 @@ static bool strings_equal(char const * a, char const * b);
 /// Fail (and return from this helper only) unless @p actual equals @p expected
 /// and @p returned is its length.
 static void
-expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char const * actual, s32 returned);
+expect_formatted(struct ktest_ctx * ktest_ctx, int line, char const * expected, char const * actual, s32 returned);
 
 static void capture_putc(char c, void * context);
 
@@ -143,7 +143,7 @@ KTEST(fmt, sprintf_terminates_its_output)
 
 KTEST(fmt, fmt_to_sends_every_character_to_the_sink)
 {
-    static capture_t capture;
+    static struct capture capture;
     capture.length = 0;
 
     s32 const returned = fmt_to(capture_putc, &capture, "[%3u]", 7U);
@@ -284,7 +284,7 @@ static bool strings_equal(char const * a, char const * b)
 }
 
 static void
-expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char const * actual, s32 returned)
+expect_formatted(struct ktest_ctx * ktest_ctx, int line, char const * expected, char const * actual, s32 returned)
 {
     u64 const length = string_length(expected);
     if (!strings_equal(actual, expected) || returned != (s32) length) {
@@ -299,7 +299,7 @@ expect_formatted(ktest_ctx_t * ktest_ctx, int line, char const * expected, char 
 
 static void capture_putc(char c, void * context)
 {
-    capture_t * const capture = context;
+    struct capture * const capture = context;
     if (capture->length < sizeof(capture->text) - 1) {
         capture->text[capture->length] = c;
     }

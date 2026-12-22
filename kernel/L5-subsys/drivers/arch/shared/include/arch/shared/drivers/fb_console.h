@@ -21,7 +21,7 @@
 /// @brief Framebuffer text-console backend.
 ///
 /// Declares arch_fb_console_init(), which initializes the shared framebuffer
-/// console and returns its console_ops_t.  Used by arch_console_probe()
+/// console and returns its struct console_ops.  Used by arch_console_probe()
 /// on any architecture that supports a linear framebuffer.
 
 #include <arch/drivers/console.h>
@@ -30,7 +30,7 @@
 /// @brief Initialize the framebuffer console for the given display config.
 ///
 /// @param cfg  Display configuration (must have mode == DISPLAY_MODE_FRAMEBUFFER).
-/// @return Pointer to the framebuffer console's console_ops_t.
-console_ops_t const * arch_fb_console_init(display_info_t const * cfg);
+/// @return Pointer to the framebuffer console's struct console_ops.
+struct console_ops const * arch_fb_console_init(struct display_info const * cfg);
 
 #endif /* ARCH_SHARED_DRIVERS_FB_CONSOLE_H */
