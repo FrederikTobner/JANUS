@@ -1,5 +1,7 @@
 # LLDB configuration for JANUS kernel debugging
-# This file is loaded automatically when LLDB starts in this directory
+# LLDB only reads this file from the current directory with
+# `settings set target.load-cwd-lldbinit true` in ~/.lldbinit; otherwise load it
+# with `lldb -S .lldbinit`.
 
 # Set Intel syntax for assembly (more readable for x86-64)
 settings set target.x86-disassembly-flavor intel
@@ -12,9 +14,9 @@ settings set stop-line-count-after 3
 # Enable colors for better readability
 settings set use-color true
 
-# Symbol search paths (adjust as needed)
-settings append target.debug-file-search-paths ./build
-settings append target.exec-search-paths ./build
+# Symbol search paths: the build directory of every CMake preset
+settings append target.debug-file-search-paths ./build-x86_64-gcc ./build-x86_64-clang ./build-aarch64-gcc ./build-aarch64-clang
+settings append target.exec-search-paths ./build-x86_64-gcc ./build-x86_64-clang ./build-aarch64-gcc ./build-aarch64-clang
 
 # Connect to QEMU GDB stub on default port
 command alias connect-qemu gdb-remote localhost:1234
@@ -24,17 +26,18 @@ command alias bp breakpoint set
 command alias bpl breakpoint list
 command alias bpd breakpoint delete
 
-# Register examination
+# Register examination (x86_64 register names)
 command alias reg-all register read --all
 command alias reg-gen register read rax rbx rcx rdx rsi rdi rbp rsp
 command alias reg-seg register read cs ds es fs gs ss
 command alias reg-ctrl register read cr0 cr2 cr3 cr4
 
-# Kernel-specific type formatting
-type format add --format hex uint64_t
-type format add --format hex uint32_t
-type format add --format hex uint16_t
-type format add --format hex uint8_t
+# Kernel-specific type formatting (the kernel's integer types, see janus/types.h)
+type format add --format hex u64
+type format add --format hex u32
+type format add --format hex u16
+type format add --format hex u8
+type format add --format hex uintptr_t
 type format add --format hex phys_addr_t
 type format add --format hex virt_addr_t
 

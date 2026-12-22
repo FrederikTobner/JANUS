@@ -1,19 +1,12 @@
 # clangd configuration for JANUS kernel development
 
-## This file tells clangd (LSP) how to analyze the JANUS kernel source code properly
+## This file tells clangd (LSP) how to analyze the JANUS kernel source code properly.
+## The compile flags themselves (target, C standard, freestanding, defines) come
+## from compile_commands.json of the build directory, per file and per architecture.
+## Add no flags here: they would apply to every file, including aarch64 code and
+## the hosted tools in tools/.
 
 CompileFlags:
-  Add:
-    # Force C language mode (not Objective-C)
-    - "-xc"
-
-    # Kernel-specific compiler flags
-    - "--target=x86_64-elf"
-    - "-ffreestanding"
-    - "-nostdlib"
-    - "-fno-builtin"
-    - "-std=c17"
-
   Remove:
     # Remove flags that confuse clangd analysis
     - "-mno-red-zone"

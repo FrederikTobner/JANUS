@@ -1,5 +1,6 @@
 CompileFlags:
-
   Add:
-  # We are not calling any functions in the clangd_probe therefor we can ignore the unused function warnings in here
-  "-Wno-unused-function"
+    # clangd compiles a header opened in the editor as the main file, and clang
+    # reports every unused static inline function defined in the main file. The
+    # asm headers consist of nothing else, so every wrapper would be flagged.
+    - "-Wno-unused-function"

@@ -15,7 +15,7 @@ local M     = {}
 ---
 --- @param candidates table list of tool names to search for
 --- @return string|nil first found tool name, or nil if none found
-function M.find_tool(candidates)
+local function find_tool(candidates)
     for _, name in ipairs(candidates) do
         local out = shell.capture(string.format("command -v %s 2>/dev/null", name))
         if out and out:match("%S") then return name end
@@ -34,7 +34,7 @@ function M.pinned_tool(base_name, pinned_version)
     local found
 
     for _, name in ipairs { base_name .. "-" .. major, base_name } do
-        if M.find_tool { name } then
+        if find_tool { name } then
             local ver = shell.capture(name .. " --version 2>/dev/null") or ""
             if ver:find(pinned_version, 1, true) then return name end
             found = found or { name = name, ver = ver:match("^%s*(.-)%s*$") }
