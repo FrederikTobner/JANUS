@@ -14,7 +14,6 @@
  * License for more details.                                                 *
  ****************************************************************************/
 
-
 /// @file display.c
 /// @brief Queries on the display configuration.
 
