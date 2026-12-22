@@ -37,7 +37,7 @@ Those are kernel-only and live in kernel/cmake/arch/<arch>/CompilerFlags.cmake` 
 Everything needed to turn a built kernel ELF (and, eventually, userspace binaries) into a bootable ISO and run/debug it in QEMU:
 
 - `Targets.cmake` — orchestrator: discovers boot-protocol modules, fetches Limine, defines the `iso`/`run-*`/`debug-*` targets.
-- `arch/<arch>/Targets.cmake` — QEMU configuration and arch-specific special targets (`run-elf`, `run-uefi`, `debug-elf`).
+- `arch/<arch>/Targets.cmake` — QEMU configuration, UEFI firmware search and arch-specific special targets (x86_64: `run-uefi`).
 - `boot/<proto>/Targets.cmake` — per-boot-protocol ISO staging (copies `kernel-<proto>.elf` and config templates into `iso/`) plus its `run`/`debug`
   targets.
 

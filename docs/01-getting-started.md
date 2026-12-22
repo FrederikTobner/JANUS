@@ -66,12 +66,13 @@ sudo apt install qemu-system-x86 qemu-system-arm
 sudo pacman -S qemu-system-x86 qemu-system-aarch64
 ```
 
-On aarch64, the QEMU `virt` machine boots through UEFI firmware.
-CMake looks for it in the distribution paths and in QEMU's own `share/qemu` folder; `-D AARCH64_UEFI_FIRMWARE=<path>` selects a specific image.
+On aarch64, the QEMU `virt` machine always boots through UEFI firmware.
+On x86_64, the kernel boots through the BIOS; UEFI firmware (OVMF) is only needed for the optional `run-uefi` target.
+CMake looks for the firmware in the distribution paths and in QEMU's own `share/qemu` folder; `-D AARCH64_UEFI_FIRMWARE=<path>` or `-D X86_64_UEFI_FIRMWARE=<path>` selects a specific image.
 
 ```bash
-sudo apt install qemu-efi-aarch64
-sudo pacman -S edk2-aarch64
+sudo apt install qemu-efi-aarch64 ovmf
+sudo pacman -S edk2-aarch64 edk2-ovmf
 ```
 
 ### ISO and Bootloader Tools

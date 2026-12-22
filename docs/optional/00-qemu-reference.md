@@ -4,17 +4,24 @@ The following document provides a reference for running JANUS in QEMU, including
 
 ## Invocation
 
-The `run-<protocol>` and `debug-<protocol>` CMake targets invoke QEMU with the correct flags for the selected preset.
+The `run-<protocol>` and `debug-<protocol>` CMake targets invoke QEMU with the correct flags for the selected preset; on x86_64, `run-uefi` boots the Limine ISO through UEFI instead of the BIOS.
 Direct invocation is rarely necessary, but the underlying commands are:
 
 ```bash
-# x86_64 Limine ISO
+# x86_64 Limine ISO (BIOS)
 qemu-system-x86_64 -cdrom build-x86_64-gcc/janus_x86_64.iso -serial stdio -m 256M
 
-# aarch64 Limine
-qemu-system-aarch64 -M virt -cpu cortex-a72 -kernel build-aarch64-gcc/kernel-limine.elf \
-    -serial stdio -m 256M
+# x86_64 Limine ISO (UEFI): OVMF's code image as a read-only flash device
+qemu-system-x86_64 -drive if=pflash,format=raw,readonly=on,file=<OVMF_CODE.fd> \
+    -cdrom build-x86_64-gcc/janus_x86_64.iso -serial stdio -m 256M
+
+# aarch64 Limine ISO (always UEFI)
+qemu-system-aarch64 -M virt -cpu cortex-a72 -device ramfb -bios <edk2-aarch64-code.fd> \
+    -cdrom build-aarch64-gcc/janus_aarch64.iso -serial stdio -m 256M
 ```
+
+For the firmware, use the path CMake prints at configure time (`UEFI firmware: ...`), or the one you passed with `-D X86_64_UEFI_FIRMWARE=` / `-D AARCH64_UEFI_FIRMWARE=`.
+The kernel cannot be booted with `-kernel`: it needs Limine or GRUB to pass it the boot information.
 
 ## Useful Flags
 
@@ -28,7 +35,7 @@ qemu-system-aarch64 -M virt -cpu cortex-a72 -kernel build-aarch64-gcc/kernel-lim
 | `-D qemu.log`                        | Write debug log to a file instead of stderr                  |
 | `-s`                                 | Start a GDB server on `localhost:1234`                       |
 | `-S`                                 | Freeze the CPU at startup and wait for a debugger connection |
-| `-bios /usr/share/OVMF/OVMF_CODE.fd` | Boot in UEFI mode (x86_64)                                   |
+| `-drive if=pflash,...,file=<OVMF>`   | Boot in UEFI mode (x86_64, see above)                        |
 
 ## QEMU Monitor
 
