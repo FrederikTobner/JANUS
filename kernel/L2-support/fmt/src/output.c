@@ -186,8 +186,6 @@ s32 fmt_sprintf(char * out_buffer, char const * format, ...)
     return ret;
 }
 
-// clang-analyzer-valist.Uninitialized: false positive — ap is always initialized via va_start by every caller.
-// NOLINTNEXTLINE(clang-analyzer-valist.Uninitialized)
 static s32 vfmt_impl(fmt_putc_fn putc, void * context, char const * format, va_list ap)
 {
     struct fmt_sink sink = {.putc = putc, .context = context, .count = 0};

@@ -64,11 +64,15 @@ jobs:
       - name: Configure
         run: cmake --preset ${{ matrix.arch }}-clang -D CMAKE_BUILD_TYPE=Release
 
+      # One clang-tidy process per file, like scripts/tidy.lua. With several files
+      # in one process, the clang 18 static analyzer carries state from one file
+      # to the next: after gfx/src/draw.c it reports every va_arg() in
+      # fmt/src/output.c as reading an uninitialized va_list (fixed in clang 19).
       - name: Static analysis (clang-tidy)
         run: |
           jq -r '.[].file' build-${{ matrix.arch }}-clang/compile_commands.json \
             | grep 'kernel/.*\.c$' \
-            | xargs clang-tidy -p build-${{ matrix.arch }}-clang
+            | xargs -n 1 -P "$(nproc)" clang-tidy -p build-${{ matrix.arch }}-clang
 
   build:
     name: ${{ matrix.arch }}-${{ matrix.compiler }}-${{ matrix.build_type }}
