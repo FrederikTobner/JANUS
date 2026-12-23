@@ -7,7 +7,7 @@
 -- log and exits with the case's verdict.
 --
 --   PASS  "[  OK  ] suite.name"
---   FAIL  "[ FAIL ] suite.name"; the run crashed or timed out while the case
+--   FAIL  "[ FAIL ] suite.name"; the run crashed or ended while the case
 --         was running; or the case was never reached
 --   SKIP  the boot was skipped (no QEMU or firmware), so there is no result
 --
@@ -74,15 +74,21 @@ local function read_lines(path)
     return lines
 end
 
---- How a run that ended inside a case ended, judged from the lines after its start.
+--- How a run that ended inside a case ended, judged from the lines after its start:
+--- a crash marker, or the line run_ktest.lua appends when QEMU ended without a
+--- verdict (a guest reset, the timeout).
 local function how_it_ended(lines, from)
     for i = from, #lines do
         local crash = ktest_log.crash(lines[i])
         if crash then
             return "crashed (" .. crash .. ")"
         end
+        local note = ktest_log.runner_note(lines[i])
+        if note then
+            return "did not finish: " .. note
+        end
     end
-    return "did not finish before the timeout"
+    return "did not finish (the serial log ends inside it)"
 end
 
 --- @return number exit code, string message, table|nil the case's log lines

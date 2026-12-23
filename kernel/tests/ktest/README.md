@@ -37,11 +37,22 @@ The kernel runs all cases in one boot, so the tests of one ISO share that boot:
 
 - `build_iso-<proto>` builds the ISO (shared with the smoke tests).
 - `ktest_boot_<proto>` boots it once in QEMU and writes the serial output to `ktest-<proto>.log` in the build directory. It fails only when the run gave no usable results: no ktest banner, a panic outside any case, no summary, an inconsistent summary or verdict, or a QEMU exit status that does not match the verdict (see below). A failing case does not fail it: when it fails, CTest reports every case test as "Not Run".
-- `ktest.<suite>.<name>-<proto>` prints the case's own lines from the log, including the failed assertion with file and line, and passes on `[  OK  ]`. It fails on `[ FAIL ]`, when the run crashed or timed out while the case was running, or when the run ended before the case was reached (the message names the case that crashed).
+- `ktest.<suite>.<name>-<proto>` prints the case's own lines from the log, including the failed assertion with file and line, and passes on `[  OK  ]`. It fails on `[ FAIL ]`, when the run crashed or ended while the case was running, or when the run ended before the case was reached (the message names the case the run ended in, and how; see below).
 
 After printing its verdict, the kernel ends QEMU itself: with exit status `33` after `KTEST: PASS` and `35` after `KTEST: FAIL`. It does this through `isa-debug-exit` on x86_64 and the semihosting `SYS_EXIT` call on aarch64. With `JANUS_ENABLE_KTEST=ON`, CMake appends the matching flags (`QEMU_KTEST_EXIT_FLAGS`, set in `cmake/image/arch/<arch>/Targets.cmake`) to `QEMU_MACHINE_FLAGS`, which this runner, the smoke runner and the `run-<proto>` / `debug-<proto>` targets use. So a `run-limine` of a ktest build also exits once the tests ran. The boot test reads until QEMU exits and fails if the status does not match the verdict, or if QEMU only stopped at the timeout, because then the exit path is broken. The runner does not pass `-no-shutdown`: since QEMU 9, `isa-debug-exit` ends the run as a guest shutdown, which that flag turns into a pause.
 
 After a `KERNEL PANIC` or `CPU EXCEPTION` the runner keeps reading up to the `System halted.` line that ends every panic, so the reason and register dump are in the log and in the crashing case's output.
+
+Not every crash reaches the panic path. QEMU runs with `-no-reboot`, so a triple fault, which never reaches the exception handler, resets the guest and ends QEMU with status `0`, and the log just stops inside the case. When a run ends without a verdict, the runner therefore appends one line of its own to the log, starting with `ktest-runner: `, that says how QEMU ended:
+
+| QEMU's exit status | The runner's line |
+|---|---|
+| `0` | `QEMU exited with status 0 before the run finished (guest reset or shutdown, e.g. a triple fault)` |
+| `124` or `137` (from `timeout`) | `stopped by the 60 s timeout` |
+| `33` or `35` | `QEMU exited with status 33 before the run finished (the ktest exit device was used early)` |
+| anything else | `QEMU exited with status <n> before the run finished` |
+
+The case tests report the unfinished case with that cause, e.g. `FAIL: mm.page_alloc_is_page_aligned did not finish: QEMU exited with status 0 …`, and every later case as not reached because of it.
 
 When QEMU or firmware is missing, the boot test and every case test report as skipped (exit code `77`). `--require-bios` marks a machine that cannot boot without firmware (aarch64 `virt`): without `--bios`, the run is skipped instead of timing out. CI treats a skipped test, or no registered test at all, as a failure, so the ktest jobs cannot pass without running.
 

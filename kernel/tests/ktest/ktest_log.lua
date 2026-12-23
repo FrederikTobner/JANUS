@@ -23,6 +23,44 @@ M.EXIT_FAIL = 35
 -- First line of the log when run_ktest.lua skipped the boot (no QEMU/firmware).
 M.SKIP_PREFIX = "SKIP:"
 
+-- When a run ends without a verdict, run_ktest.lua appends one line of its own
+-- that says how QEMU ended, so the case checks need not guess. The kernel never
+-- prints this prefix at the start of a line.
+M.RUNNER_PREFIX = "ktest-runner: "
+
+-- timeout(1)'s exit status when it had to stop QEMU: 124 after SIGTERM, 137 after
+-- the SIGKILL that -k sends when QEMU ignores SIGTERM.
+M.TIMEOUT_STATUS = { [124] = true, [137] = true }
+
+--- How QEMU ended a run that has no verdict, from the exit status of timeout(1).
+---
+--- QEMU runs with -no-reboot, so a guest reset (a triple fault, which never
+--- reaches the exception handler) or a shutdown ends it with status 0 and no
+--- crash marker in the log.
+--- @param status number|nil the exit status, nil if this Lua cannot report it
+--- @param timeout string|number the run timeout in seconds
+--- @return string the description, e.g. "stopped by the 60 s timeout"
+function M.describe_end(status, timeout)
+    if status == nil then
+        return "QEMU ended before the run finished (this Lua cannot report its exit status)"
+    elseif M.TIMEOUT_STATUS[status] then
+        return "stopped by the " .. timeout .. " s timeout"
+    elseif status == 0 then
+        return "QEMU exited with status 0 before the run finished (guest reset or shutdown, e.g. a triple fault)"
+    elseif status == M.EXIT_PASS or status == M.EXIT_FAIL then
+        return "QEMU exited with status " .. status .. " before the run finished (the ktest exit device was used early)"
+    end
+    return "QEMU exited with status " .. status .. " before the run finished"
+end
+
+--- @return string|nil the description of the runner's line, if line is one
+function M.runner_note(line)
+    if line:sub(1, #M.RUNNER_PREFIX) == M.RUNNER_PREFIX then
+        return line:sub(#M.RUNNER_PREFIX + 1)
+    end
+    return nil
+end
+
 -- Case markers. %S+ stops before a trailing \r from the serial line.
 function M.started(line)
     return line:match("%[%s*RUN%s*%]%s+(%S+)")

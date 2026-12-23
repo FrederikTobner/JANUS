@@ -14,6 +14,10 @@
 -- verdict (ktest_log.EXIT_PASS / EXIT_FAIL). A mismatch, or a QEMU that only
 -- stops at the timeout, fails the run: the exit path is broken.
 --
+-- When QEMU ends without a verdict (a guest reset, a hang stopped by the
+-- timeout), the runner appends a line with ktest_log.RUNNER_PREFIX that says
+-- which, so the case tests report the real cause.
+--
 -- Exit codes: 0 usable results, 1 broken run, 2 usage, 77 skipped (no QEMU or
 -- firmware). When skipped, the log holds only the SKIP line, so the case tests,
 -- which CTest still runs after a skipped fixture, report skipped too.
@@ -150,10 +154,6 @@ local function build_command(a, pidfile)
     return table.concat(parts, " ") .. " 2>&1"
 end
 
--- timeout(1)'s exit status when it had to stop QEMU: 124 after SIGTERM, 137 after
--- the SIGKILL that -k sends when QEMU ignores SIGTERM.
-local TIMEOUT_STATUS = { [124] = true, [137] = true }
-
 --- Exit status of the shell command, from the results of pipe:close().
 --- @return number|nil the status (128 + signal for a signal), nil if Lua 5.1
 --- or LuaJIT cannot report it
@@ -170,7 +170,7 @@ end
 local function status_note(status)
     if status == nil then
         return ""
-    elseif TIMEOUT_STATUS[status] then
+    elseif ktest_log.TIMEOUT_STATUS[status] then
         return " (timed out)"
     end
     return " (QEMU exited with status " .. status .. ")"
@@ -256,6 +256,13 @@ local function run(a)
         -- EOF: QEMU exited on its own, or timeout(1) stopped it (and waited for it).
         status = exit_status(pipe:close())
         os.remove(pidfile)
+        -- Without a verdict, say in the log how the run ended: the log alone
+        -- cannot tell a guest reset (no crash marker) from a hang.
+        if not verdict then
+            local note = ktest_log.RUNNER_PREFIX .. ktest_log.describe_end(status, a.timeout)
+            logf:write(note, "\n")
+            captured[#captured + 1] = note
+        end
         logf:close()
     end
 
@@ -277,8 +284,8 @@ local function run(a)
     end
     if not summary_run then
         if active_case then
-            return RC_PASS, active_case .. " did not finish before the timeout; "
-                .. "reported by that case's test", captured
+            return RC_PASS, active_case .. " did not finish: " .. ktest_log.describe_end(status, a.timeout)
+                .. "; reported by that case's test", captured
         end
         return RC_FAIL, "FAIL: ktest summary was not reported" .. status_note(status), captured
     end
@@ -303,7 +310,7 @@ local function run(a)
     local exit_note
     if status == nil then
         exit_note = "QEMU exit status not checked: this Lua cannot report it"
-    elseif TIMEOUT_STATUS[status] then
+    elseif ktest_log.TIMEOUT_STATUS[status] then
         return RC_FAIL, "FAIL: the kernel printed its verdict, but QEMU did not exit until the timeout. "
             .. "Was QEMU started without the ktest exit device (QEMU_KTEST_EXIT_FLAGS)?", captured
     elseif status ~= expected then
