@@ -28,7 +28,7 @@ Host
 ## arch/
 
 Per-architecture facts that more than one space needs at configure time.
-Currently just `BootProtocols.cmake`, which sets `JANUS_BOOT_PROTOCOLS` (consumed by both `kernel/_start` and `cmake/image/`).
+Currently just `BootProtocols.cmake`, which sets `JANUS_BOOT_PROTOCOLS` (consumed by both `kernel/L7-entry` and `cmake/image/`).
 This is deliberately **not** where kernel ABI compiler flags live (e.g. `-mcmodel=kernel`, `-mno-red-zone`).
 Those are kernel-only and live in kernel/cmake/arch/<arch>/CompilerFlags.cmake` instead.
 
@@ -37,7 +37,7 @@ Those are kernel-only and live in kernel/cmake/arch/<arch>/CompilerFlags.cmake` 
 Everything needed to turn a built kernel ELF (and, eventually, userspace binaries) into a bootable ISO and run/debug it in QEMU:
 
 - `Targets.cmake` — orchestrator: discovers boot-protocol modules, fetches Limine, defines the `iso`/`run-*`/`debug-*` targets.
-- `arch/<arch>/Targets.cmake` — QEMU configuration and arch-specific special targets (`run-elf`, `run-uefi`, `debug-elf`).
+- `arch/<arch>/Targets.cmake` — QEMU configuration, UEFI firmware search and arch-specific special targets (x86_64: `run-uefi`).
 - `boot/<proto>/Targets.cmake` — per-boot-protocol ISO staging (copies `kernel-<proto>.elf` and config templates into `iso/`) plus its `run`/`debug`
   targets.
 

@@ -29,6 +29,10 @@
 #define GZIP_MAGIC0 0x1f
 #define GZIP_MAGIC1 0x8b
 
+static int load_gzip(char const * path, uint8_t ** out_data, size_t * out_size);
+
+static int load_regular(char const * path, uint8_t ** out_data, size_t * out_size);
+
 int file_is_gzip(char const * path)
 {
     FILE * fp = fopen(path, "rb");
@@ -40,6 +44,14 @@ int file_is_gzip(char const * path)
     int is_gz = (fread(magic, 1, 2, fp) == 2 && magic[0] == GZIP_MAGIC0 && magic[1] == GZIP_MAGIC1);
     fclose(fp);
     return is_gz;
+}
+
+int file_load(char const * path, uint8_t ** out_data, size_t * out_size)
+{
+    if (file_is_gzip(path)) {
+        return load_gzip(path, out_data, out_size);
+    }
+    return load_regular(path, out_data, out_size);
 }
 
 static int load_gzip(char const * path, uint8_t ** out_data, size_t * out_size)
@@ -128,12 +140,4 @@ static int load_regular(char const * path, uint8_t ** out_data, size_t * out_siz
     *out_data = data;
     *out_size = file_size;
     return 0;
-}
-
-int file_load(char const * path, uint8_t ** out_data, size_t * out_size)
-{
-    if (file_is_gzip(path)) {
-        return load_gzip(path, out_data, out_size);
-    }
-    return load_regular(path, out_data, out_size);
 }

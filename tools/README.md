@@ -11,5 +11,5 @@ See [lib/README.md](./lib/README.md).
 
 ### psf2c
 
-Converts PSF (PC Screen Font) files to C headers for embedding fonts directly in the kernel.
+Converts PSF (PC Screen Font) files to a C header and source file for embedding fonts directly in the kernel.
 See [psf2c/README.md](psf2c/README.md).

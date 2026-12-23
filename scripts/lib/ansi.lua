@@ -15,19 +15,19 @@ M.use_colour = (_tty_raw == true) or (_tty_raw == 0)
 ---
 --- @param code string ANSI SGR code (e.g. "31" for red)
 --- @return string ANSI escape sequence or empty string
-function M.sgr(code)
+local function sgr(code)
     if M.use_colour then return string.format("\27[%sm", code) end
     return ""
 end
 
 M.C = {
-    reset  = M.sgr("0"),
-    bold   = M.sgr("1"),
-    red    = M.sgr("31"),
-    green  = M.sgr("32"),
-    yellow = M.sgr("33"),
-    cyan   = M.sgr("36"),
-    dim    = M.sgr("2"),
+    reset  = sgr("0"),
+    bold   = sgr("1"),
+    red    = sgr("31"),
+    green  = sgr("32"),
+    yellow = sgr("33"),
+    cyan   = sgr("36"),
+    dim    = sgr("2"),
 }
 
 return M

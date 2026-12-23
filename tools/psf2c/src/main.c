@@ -16,12 +16,13 @@
 
 /**
  * @file main.c
- * @brief PSF to C header converter - entry point.
+ * @brief PSF to C converter - entry point.
  *
- * Usage: psf2c <input.psf> <output.h> [prefix] [OPTIONS]
+ * Usage: psf2c <input.psf> <output.h> <output.c> [prefix] [OPTIONS]
  *
- * Converts PSF (PC Screen Font) files to C headers for use in the kernel.
- * Supports PSF1 and PSF2 formats, including gzip-compressed files (.psf.gz).
+ * Converts PSF (PC Screen Font) files to a C header and source file for use in
+ * the kernel. Supports PSF1 and PSF2 formats, including gzip-compressed files
+ * (.psf.gz).
  */
 
 #include "codegen.h"
@@ -31,33 +32,51 @@
 #include <clap/clap.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-static clap_arg_t const ARGS[] = {
+/// Return the part of @p path after its last '/'.
+static char const * psf2c_basename(char const * path);
+
+static struct clap_arg const ARGS[] = {
     CLAP_POSITIONAL("input", "FILE", "Input PSF font file (.psf or .psf.gz)"),
-    CLAP_POSITIONAL("output", "FILE", "Output C header file"),
+    CLAP_POSITIONAL("header", "FILE", "Output C header file (dimension macros, table declaration)"),
+    CLAP_POSITIONAL("source", "FILE", "Output C source file (table definition)"),
     CLAP_POSITIONAL_OPT("prefix", "STRING", "Symbol prefix for generated identifiers", "font"),
+    CLAP_OPTION(
+        "include-as", 'i', "PATH", "Include the header as <PATH> in the source file (default: \"<header file name>\")"),
     CLAP_FLAG("verbose", 'v', "Print font information after conversion"),
 };
 
-static clap_parser_t const PARSER = {
+static struct clap_parser const PARSER = {
     .name = "psf2c",
-    .version = "0.1.0",
-    .about = "Convert a PSF font file to a C header for use in the kernel",
+    .version = "0.2.0",
+    .about = "Convert a PSF font file to a C header and source file for use in the kernel",
     .args = ARGS,
     .nargs = (int32_t) (sizeof ARGS / sizeof *ARGS),
 };
 
 int main(int argc, char * argv[])
 {
-    clap_result_t * result = clap_parse(&PARSER, argc, argv);
+    struct clap_result * result = clap_parse(&PARSER, argc, argv);
 
     char const * input_path = clap_get(result, &PARSER, "input");
-    char const * output_path = clap_get(result, &PARSER, "output");
+    char const * header_path = clap_get(result, &PARSER, "header");
+    char const * source_path = clap_get(result, &PARSER, "source");
     char const * prefix = clap_get(result, &PARSER, "prefix");
+    char const * include_as = clap_get(result, &PARSER, "include-as");
     bool verbose = clap_flag(result, &PARSER, "verbose");
 
     // Safe to free immediately: pointers remain valid (into argv or static defaults).
     clap_result_free(result);
+
+    /* How the source file includes the header, with its delimiters */
+    char header_include[512];
+    if (include_as != NULL) {
+        snprintf(header_include, sizeof(header_include), "<%s>", include_as);
+    } else {
+        snprintf(header_include, sizeof(header_include), "\"%s\"", psf2c_basename(header_path));
+    }
+    char const * source_name = psf2c_basename(input_path);
 
     /* Load file (with automatic gzip detection) */
     uint8_t * file_data = NULL;
@@ -67,7 +86,7 @@ int main(int argc, char * argv[])
     }
 
     /* Parse PSF data */
-    psf_font_t font;
+    struct psf_font font;
     if (psf_parse(file_data, file_size, &font) != 0) {
         free(file_data);
         return 1;
@@ -83,18 +102,32 @@ int main(int argc, char * argv[])
     }
 
     /* Generate output */
-    FILE * fp_out = fopen(output_path, "w");
-    if (!fp_out) {
-        fprintf(stderr, "error: cannot open output file '%s'\n", output_path);
+    FILE * fp_header = fopen(header_path, "w");
+    if (!fp_header) {
+        fprintf(stderr, "error: cannot open output file '%s'\n", header_path);
         psf_free(&font);
         return 1;
     }
+    codegen_write_header(fp_header, &font, prefix, source_name);
+    fclose(fp_header);
 
-    codegen_write_header(fp_out, &font, prefix);
-    fclose(fp_out);
+    FILE * fp_source = fopen(source_path, "w");
+    if (!fp_source) {
+        fprintf(stderr, "error: cannot open output file '%s'\n", source_path);
+        psf_free(&font);
+        return 1;
+    }
+    codegen_write_source(fp_source, &font, prefix, source_name, header_include);
+    fclose(fp_source);
 
-    printf("Generated: %s\n", output_path);
+    printf("Generated: %s, %s\n", header_path, source_path);
 
     psf_free(&font);
     return 0;
+}
+
+static char const * psf2c_basename(char const * path)
+{
+    char const * slash = strrchr(path, '/');
+    return slash != NULL ? slash + 1 : path;
 }

@@ -29,28 +29,28 @@
 /// @param parser Parser descriptor.
 /// @param name Long option name (without "--").
 /// @return Index in parser->args, or -1 if not found.
-static int32_t find_by_long(clap_parser_t const * parser, char const * name);
+static int32_t find_by_long(struct clap_parser const * parser, char const * name);
 
 /// @brief Return the index of the argument with the given short form character, or -1.
 /// @param parser Parser descriptor.
 /// @param ch Short option character.
 /// @return Index in parser->args, or -1 if not found.
-static int32_t find_by_short(clap_parser_t const * parser, char ch);
+static int32_t find_by_short(struct clap_parser const * parser, char ch);
 
 /// @brief Return the index of the n-th CLAP_POSITIONAL in declaration order, or -1.
 /// @param parser Parser descriptor.
 /// @param n Zero-based positional index.
 /// @return Index in parser->args, or -1 if not found.
-static int32_t find_nth_positional(clap_parser_t const * parser, int32_t n);
+static int32_t find_nth_positional(struct clap_parser const * parser, int32_t n);
 
 /// @brief Print a formatted error to stderr and exit(1).
 /// @param parser Parser descriptor (used for the usage hint line).
 /// @param fmt printf-style format string for the error detail.
-static void clap_die(clap_parser_t const * parser, char const * fmt, ...);
+static void clap_die(struct clap_parser const * parser, char const * fmt, ...);
 
-clap_result_t * clap_parse(clap_parser_t const * parser, int argc, char ** argv)
+struct clap_result * clap_parse(struct clap_parser const * parser, int argc, char ** argv)
 {
-    clap_result_t * result = malloc(sizeof(clap_result_t));
+    struct clap_result * result = malloc(sizeof(struct clap_result));
     if (!result) {
         abort();
     }
@@ -161,7 +161,7 @@ clap_result_t * clap_parse(clap_parser_t const * parser, int argc, char ** argv)
 
     // Validate: all required arguments must be resolved.
     for (int32_t i = 0; i < parser->nargs; i++) {
-        clap_arg_t const * arg = &parser->args[i];
+        struct clap_arg const * arg = &parser->args[i];
         if (arg->required && !result->values[i]) {
             if (arg->kind == CLAP_POSITIONAL) {
                 clap_die(parser, "missing required argument <%s>", arg->name);
@@ -174,7 +174,7 @@ clap_result_t * clap_parse(clap_parser_t const * parser, int argc, char ** argv)
     return result;
 }
 
-char const * clap_get(clap_result_t const * result, clap_parser_t const * parser, char const * name)
+char const * clap_get(struct clap_result const * result, struct clap_parser const * parser, char const * name)
 {
     for (int32_t i = 0; i < parser->nargs; i++) {
         if (strcmp(parser->args[i].name, name) == 0) {
@@ -184,7 +184,7 @@ char const * clap_get(clap_result_t const * result, clap_parser_t const * parser
     return NULL;
 }
 
-bool clap_flag(clap_result_t const * result, clap_parser_t const * parser, char const * name)
+bool clap_flag(struct clap_result const * result, struct clap_parser const * parser, char const * name)
 {
     for (int32_t i = 0; i < parser->nargs; i++) {
         if (strcmp(parser->args[i].name, name) == 0) {
@@ -194,7 +194,7 @@ bool clap_flag(clap_result_t const * result, clap_parser_t const * parser, char 
     return false;
 }
 
-void clap_result_free(clap_result_t * result)
+void clap_result_free(struct clap_result * result)
 {
     if (!result) {
         return;
@@ -205,7 +205,7 @@ void clap_result_free(clap_result_t * result)
     free(result);
 }
 
-static int32_t find_by_long(clap_parser_t const * parser, char const * name)
+static int32_t find_by_long(struct clap_parser const * parser, char const * name)
 {
     for (int32_t i = 0; i < parser->nargs; i++) {
         if (strcmp(parser->args[i].name, name) == 0) {
@@ -215,7 +215,7 @@ static int32_t find_by_long(clap_parser_t const * parser, char const * name)
     return -1;
 }
 
-static int32_t find_by_short(clap_parser_t const * parser, char ch)
+static int32_t find_by_short(struct clap_parser const * parser, char ch)
 {
     for (int32_t i = 0; i < parser->nargs; i++) {
         if (parser->args[i].short_name == ch) {
@@ -225,7 +225,7 @@ static int32_t find_by_short(clap_parser_t const * parser, char ch)
     return -1;
 }
 
-static int32_t find_nth_positional(clap_parser_t const * parser, int32_t n)
+static int32_t find_nth_positional(struct clap_parser const * parser, int32_t n)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < parser->nargs; i++) {
@@ -239,7 +239,7 @@ static int32_t find_nth_positional(clap_parser_t const * parser, int32_t n)
     return -1;
 }
 
-static void clap_die(clap_parser_t const * parser, char const * fmt, ...)
+static void clap_die(struct clap_parser const * parser, char const * fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);

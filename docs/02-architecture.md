@@ -2,70 +2,108 @@
 
 ## Layer Model
 
-The entire kernel source tree is partitioned into layers ordered by abstraction level.
-The single governing rule is that dependencies may only point downward, meaning that a module may depend on anything in a lower layer, but never on a peer in the same layer or on anything above it.
+The kernel source tree is divided into numbered layers, and each layer is a directory `kernel/L<n>-<name>/`.
+The single governing rule is that dependencies may only point downward: a module may depend on anything in a lower layer, but never on a module in the same layer or on anything above it.
 A violation causes a configure-time fatal error by CMake, before any compiler is invoked.
 
-|Location                   | Name          Description                                                             |
-|---------------------------|---------------|-----------------------------------------------------------------------|
-| kernel/include/           | Global        | types.h, attributes.h, config.h                                       |
-| kernel/asm/               | ASM layer     | janus_asm INTERFACE; sole owner of raw assembly instruction wrappers  |
-| kernel/_start/            | Entry         | assembly entry point, linker script, creates kernel-\<protocol\>.elf  |
-| kernel/kmain/             | Composition   | the only module permitted to depend on subsystems                     |
-| kernel/lib/               | Libraries     | no inter-library dependencies                                         |
-| kernel/core/              | Core services | may use libraries, must not use subsystems                            |
-| kernel/subsys/            | Subsystems    | mutually isolated                                                     |
-| kernel/subsys/contracts/  | Contracts     | shared type definitions crossing subsystem boundaries                 |
+| Level | Directory | Layer | Contains | May depend on |
+|-------|-----------|-------|----------|---------------|
+| L0 | `kernel/L0-include/` | Global headers | `janus/types.h`, `attributes.h`, `errno.h`, `page.h`, `config.h`; `uapi/` | nothing |
+| L1 | `kernel/L1-asm/` | ASM | `janus_asm`: wrappers around privileged instructions | L0 |
+| L2 | `kernel/L2-support/` | Support | self-contained building blocks: `fmt`, `mem`, `gfx`, `page_tables`; the shared data types `memmap`, `display` | L0, L1 |
+| L3 | `kernel/L3-runtime/` | Runtime | what all running code above relies on: `kio` (panic, kernel output) | L0–L2 |
+| L4 | `kernel/L4-services/` | Services | shared facilities for subsystems: `kmalloc` | L0–L3 |
+| L5 | `kernel/L5-subsys/` | Subsystems | isolated subsystems: `boot`, `drivers`, `interrupts`, `mm` | L0–L4 |
+| L6 | `kernel/L6-kmain/` | Composition root | `kmain`: `kernel_main()` and the wiring of all subsystems | L0–L5 |
+| L7 | `kernel/L7-entry/` | Entry | assembly entry points, linker scripts, the `kernel-<protocol>.elf` images | L0–L6 |
+
+`kernel/cmake/` (build helpers) and `kernel/tests/` (test harnesses) are not part of the kernel image and have no level.
 
 ### Key Invariants
 
-**`_start`** links `kmain` and all subsystem libraries into the final `kernel-<boot protocol>.elf` executable.
-It owns the architecture-specific entry point in assembly, the boot protocol header, and the linker script that defines the memory layout.
+**No dependencies within a layer.** Two modules of the same layer never depend on each other, in any layer.
+When a module needs something from a module of its own layer, resolve it in this order:
 
-**`kmain`** is the composition root, the sole subsystem that may depend on other subsystems.
-All inter-subsystem data flow is mediated through `kmain`, which acts as an explicit wiring point rather than allowing subsystems to reach one another directly.
+1. **Invert the dependency and wire it through `kmain`:** the module declares what it needs (a callback or an ops struct), and `kmain` connects it to the module that provides it.
+   `kmalloc` gets its pages this way: `kmain` registers `mm`'s page allocator through `kmalloc_register_page_source()`.
+2. **Move the needed piece down a layer,** if it is a self-contained primitive (e.g. a spinlock that only needs the asm layer belongs in L2).
+3. **Merge the two modules,** if they always change together.
 
-**Subsystems** are strictly isolated from one another. `boot` cannot call into `drivers`, and `drivers` cannot call into `mm`.
-When two subsystems need to exchange data, the information travels through `kmain` via an explicit parameter,
-typically defined by a shared type that is defined in the contract layer.
+A new layer is a last resort, for a whole group of modules that genuinely sits between two layers.
 
-**Core services** occupy the layer between libraries and subsystems.
-A core module may depend on libraries but must not depend on subsystems.
-This keeps cross-cutting services reusable from any subsystem.
+**L7 Entry** links `kmain` and all subsystem libraries into the final `kernel-<boot protocol>.elf` executables.
+It owns the architecture-specific entry points in assembly, the boot protocol headers, and the linker scripts that define the memory layout.
 
-**Libraries** are utility modules which act as the most basic building blocks for the kernel.
-No library may depend on another library, making each one self-contained.
+**L6 `kmain`** is the composition root, the only module that may depend on subsystems.
+All data flow between subsystems is mediated through `kmain`, which acts as an explicit wiring point rather than allowing subsystems to reach one another directly.
 
-**The ASM layer** is the only layer that is permitted to contain raw instruction wrappers.
-All higher layers call into `janus_asm` rather than embedding inline assembly directly.
+**L5 Subsystems** are isolated from one another: `boot` cannot call into `drivers`, and `drivers` cannot call into `mm`.
+When two subsystems need to exchange data, it travels through `kmain` as an explicit parameter, typically of a type defined in a support module (`memmap` from `boot` to `mm`, `display` from `boot` to `drivers`).
+Two kinds of targets count as part of their subsystem:
 
-**Contracts** Used for sharing types across a subsystem boundary.
-Every artifact in the contract layer explicitly states its consuming subsystems, which is enforced using cmake.
+- the **arch library** `<subsystem>_arch` (see below); its dependencies are checked as the subsystem's own;
+- the **protocol libraries** of `boot` (`boot_limine`, `boot_multiboot2`); each kernel image links only the one for its boot protocol, and they may depend on `boot` itself.
+
+**L4 Services** are shared facilities used by subsystems, such as the kernel heap.
+They build on the runtime and support layers, but never on each other.
+
+**L3 Runtime** holds what every layer above relies on while running: panic and kernel output (`kio`).
+It stays small, because everything above depends on it.
+
+**L2 Support** modules are the basic building blocks of the kernel.
+Each one is self-contained, depending only on the asm layer and the global headers.
+This includes the data types that subsystems exchange through `kmain`: the physical memory map (`memmap`) and the display configuration (`display`), together with the functions that work on them.
+
+**L1 ASM** is the only layer that may contain inline assembly.
+All higher layers call into `janus_asm` rather than embedding instructions directly.
+
+**L0 Global headers** define the types and attributes every file uses, plus the generated `config.h`.
 
 ## Directory Layout
 
 ```
 kernel/
-├── include/                Global headers: janus/types.h, attributes.h, config.h
-├── contracts/              Cross-subsystem type contracts (allowlist-enforced)
-├── _start/                 Entry layer — architecture and protocol subdirectories
-├── kmain/                  Composition root — kernel_main(), init sequence
-├── lib/                    Utility libraries
-├── core/                   Cross-cutting services
-└── subsys/                 Independent subsystems
-    ├── boot/               Boot protocol parsing and context population
-    ├── contracts/          Cross-subsystem type contracts (allowlist-enforced)
-    ├── drivers/            Device drivers
-    ├── interrupts/         Interrupt handling
-    └── mm/                 Memory management
+├── L0-include/             Global headers: janus/types.h, attributes.h, errno.h, page.h, config.h; uapi/
+├── L1-asm/                 Instruction wrappers (janus_asm)
+├── L2-support/             Self-contained building blocks
+│   ├── fmt/                Formatted output to an arbitrary sink
+│   ├── gfx/                Pixel primitives on a surface
+│   ├── mem/                Memory primitives (memset, memcpy, ...)
+│   ├── memmap/             Physical memory map
+│   ├── display/            Display configuration
+│   └── page_tables/        Page table management
+├── L3-runtime/
+│   └── kio/                Kernel output and panic
+├── L4-services/
+│   └── kmalloc/            Kernel heap
+├── L5-subsys/
+│   ├── boot/               Boot protocol parsing and context population
+│   ├── drivers/            Device drivers
+│   ├── interrupts/         Interrupt handling
+│   └── mm/                 Memory management
+├── L6-kmain/               Composition root: kernel_main(), init sequence
+├── L7-entry/               Entry points, linker scripts, kernel images
+├── cmake/                  Kernel-only build helpers (no level)
+└── tests/                  ktest and smoke test harnesses (no level)
 ```
 
 Architecture-specific code is co-located with the module that needs it rather than being aggregated in a centralised `arch/` tree.
-A subsystem's complete implementation in particular both the platform-agnostic logic and the per-architecture code, is therefor navigable as a single unit.
+A subsystem's complete implementation, both the platform-agnostic logic and the per-architecture code, is therefore navigable as a single unit.
+
+## Enforcement
+
+Every module is registered with a type that belongs to one level (`kernel/cmake/Registry.cmake`).
+At configure time CMake fails if:
+
+- a dependency points to the same layer or above (except a protocol library depending on its own subsystem),
+- a dependency names a target outside the registry, so its layer cannot be checked,
+- a module is defined outside its layer's directory.
+
+Each layer has its own CMake helper for its modules, e.g. `janus_add_support()` or `janus_add_subsys()`; see [kernel/cmake/README.md](../kernel/cmake/README.md).
 
 ## Dependency Graph
 
-A Mermaid dependency diagram is generated automatically during each CMake configure run and written to `docs/generated/`. Contract edges are rendered with dashed arrows to distinguish type-sharing relationships from module dependencies.
+A Mermaid dependency diagram is generated automatically during each CMake configure run and written to `docs/generated/`, grouped by layer.
 
 See:
 

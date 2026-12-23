@@ -3,7 +3,7 @@
 
     Three-layer target system mirroring the kernel source structure:
       cmake/image/Targets.cmake                ← this file: orchestration + shared helpers
-      cmake/image/arch/<arch>/Targets.cmake    ← QEMU config + special targets (run-elf, etc.)
+      cmake/image/arch/<arch>/Targets.cmake    ← QEMU config + special targets (run-uefi)
       cmake/image/boot/<proto>/Targets.cmake   ← iso/run/debug per boot protocol
 
     Protocols are discovered by convention: a protocol exists if and only if
@@ -53,6 +53,20 @@ function(janus_error_target TARGET_NAME ERROR_MSG)
     add_custom_target(${TARGET_NAME} ${_cmds}
         USES_TERMINAL
         COMMENT "${ERROR_MSG}")
+endfunction()
+
+# Register the CTest test that builds iso-<PROTO> and return its fixture name in
+# OUT_FIXTURE. Every QEMU test harness (smoke, ktest) boots the same ISO, so the
+# test is registered once and shared: CTest test names must be unique.
+function(janus_add_iso_build_test PROTO OUT_FIXTURE)
+    set(_test "build_iso-${PROTO}")
+    set(_fixture "iso_${PROTO}")
+    if(NOT TEST ${_test})
+        add_test(NAME ${_test}
+            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target iso-${PROTO})
+        set_tests_properties(${_test} PROPERTIES FIXTURES_SETUP ${_fixture})
+    endif()
+    set(${OUT_FIXTURE} "${_fixture}" PARENT_SCOPE)
 endfunction()
 
 # Check for required external tools and provide helpful error messages.
@@ -109,6 +123,61 @@ function(janus_check_required_tools)
     set(JANUS_XORRISO_FOUND ${XORRISO_EXECUTABLE} PARENT_SCOPE)
     set(JANUS_QEMU_FOUND ${QEMU_EXECUTABLE} PARENT_SCOPE)
     set(JANUS_GRUB_MKRESCUE_FOUND ${GRUB_MKRESCUE_EXECUTABLE} PARENT_SCOPE)
+endfunction()
+
+# Find a UEFI firmware image for QEMU and store its path in <VAR> (empty if none).
+#
+#   janus_find_uefi_firmware(<VAR>
+#       QEMU        <qemu-system binary>      # its share/qemu folder is searched
+#       QEMU_IMAGE  <file in share/qemu>      # e.g. edk2-x86_64-code.fd
+#       MISSING     <status note when not found>
+#       CANDIDATES  <distribution path>...)   # tried first, in order
+#
+# A path given with -D <VAR>=<path> wins over the search. Only that override is
+# cached; a searched result is not, so newly installed firmware is found.
+function(janus_find_uefi_firmware VAR)
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "QEMU;QEMU_IMAGE;MISSING" "CANDIDATES")
+
+    set(${VAR} "" CACHE FILEPATH
+        "UEFI firmware image for QEMU (empty: search the usual locations)")
+    if(${VAR})
+        if(NOT EXISTS "${${VAR}}")
+            message(WARNING "${VAR} does not exist: ${${VAR}}")
+        endif()
+        message(STATUS "UEFI firmware (from ${VAR}): ${${VAR}}")
+        set(${VAR} "${${VAR}}" PARENT_SCOPE)
+        return()
+    endif()
+
+    # Distribution firmware packages first, then the edk2 build QEMU itself
+    # ships in <prefix>/share/qemu. The latter covers NixOS and Homebrew, where
+    # no distribution path exists. Both the PATH entry and its resolved target
+    # are tried, since the former is often a symlink.
+    set(_candidates ${ARG_CANDIDATES})
+    find_program(_qemu_exe_${VAR} ${ARG_QEMU})
+    if(_qemu_exe_${VAR})
+        file(REAL_PATH "${_qemu_exe_${VAR}}" _qemu_real)
+        foreach(_exe IN ITEMS "${_qemu_exe_${VAR}}" "${_qemu_real}")
+            cmake_path(GET _exe PARENT_PATH _bin_dir)
+            list(APPEND _candidates "${_bin_dir}/../share/qemu/${ARG_QEMU_IMAGE}")
+        endforeach()
+    endif()
+    list(APPEND _candidates "/usr/share/qemu/${ARG_QEMU_IMAGE}")
+
+    set(_found "")
+    foreach(_fw IN LISTS _candidates)
+        if(EXISTS "${_fw}")
+            file(REAL_PATH "${_fw}" _found)
+            break()
+        endif()
+    endforeach()
+
+    if(_found)
+        message(STATUS "UEFI firmware: ${_found}")
+    else()
+        message(STATUS "UEFI firmware: not found (${ARG_MISSING})")
+    endif()
+    set(${VAR} "${_found}" PARENT_SCOPE)
 endfunction()
 
 # Set up Limine data directory and CLI tool from FetchContent.
@@ -205,12 +274,19 @@ function(janus_add_targets)
     endforeach()
     add_custom_target(iso DEPENDS ${_iso_deps})
 
-    # Arch-specific special targets (run-elf, run-uefi, debug-elf)
-    cmake_language(CALL janus_add_special_targets_${JANUS_TARGET_ARCH})
+    # Arch-specific special targets (x86_64: run-uefi)
+    if(COMMAND janus_add_special_targets_${JANUS_TARGET_ARCH})
+        cmake_language(CALL janus_add_special_targets_${JANUS_TARGET_ARCH})
+    endif()
 
     # Host side smoke tests
     if(COMMAND janus_register_smoke_tests)
         janus_register_smoke_tests()
+    endif()
+
+    # Host side runner for the in-kernel ktest suite
+    if(COMMAND janus_register_ktest_tests)
+        janus_register_ktest_tests()
     endif()
 endfunction()
 
@@ -218,6 +294,14 @@ function(janus_setup_targets)
     # 1. Include arch layer — sets QEMU variables
     include("${CMAKE_SOURCE_DIR}/cmake/image/arch/${JANUS_TARGET_ARCH}/Targets.cmake")
     cmake_language(CALL janus_configure_qemu_${JANUS_TARGET_ARCH})
+
+    # A ktest kernel ends QEMU itself once its tests ran. Every QEMU invocation
+    # (run/debug targets and the test runners) gets the exit device, so the run
+    # stops with the verdict as its exit status instead of halting or, on
+    # aarch64, faulting on the semihosting trap.
+    if(JANUS_ENABLE_KTEST)
+        list(APPEND QEMU_MACHINE_FLAGS ${QEMU_KTEST_EXIT_FLAGS})
+    endif()
 
     # 2. Check external tools (uses QEMU_BINARY from arch layer)
     janus_check_required_tools()
@@ -238,7 +322,7 @@ function(janus_print_targets)
     # Compute the widest command column so every " - " separator aligns.
     # Column width = length of the longest "<cmd>" string.
     set(_max_col 5) # bare "ninja"
-    foreach(_cmd IN ITEMS "iso" "run-uefi" "run-elf")
+    foreach(_cmd IN ITEMS "iso" "run-uefi")
         string(LENGTH "${_cmd}" _len)
         math(EXPR _col "6 + ${_len}")
         if(_col GREATER _max_col)
@@ -274,7 +358,8 @@ function(janus_print_targets)
         _janus_msg("run-${_proto}" "Run ISO for the ${_proto} boot protocol")
         _janus_msg("debug-${_proto}" "Debug ISO for the ${_proto} boot protocol")
     endforeach()
-    _janus_msg("run-uefi" "Boot ISO in UEFI mode for this architecture")
-    _janus_msg("run-elf" "Direct kernel boot (debug) for this architecture")
+    if(JANUS_TARGET_ARCH STREQUAL "x86_64")
+        _janus_msg("run-uefi" "Run the Limine ISO in UEFI mode (OVMF)")
+    endif()
     message(STATUS "================================================================================")
 endfunction()

@@ -17,7 +17,8 @@ lldb ./build-x86_64-gcc/kernel-limine.elf
 (lldb) c
 ```
 
-The `.lldbinit` file at the project root configures the remote protocol and source path mapping automatically when LLDB is launched from the project directory.
+The `.lldbinit` file at the project root defines `connect-qemu` and the other aliases, the symbol search paths of the preset build directories, and hex formats for the kernel's integer types.
+LLDB does not read a `.lldbinit` from the current directory by default: either add `settings set target.load-cwd-lldbinit true` to `~/.lldbinit`, or start LLDB with `lldb -S .lldbinit ./build-x86_64-gcc/kernel-limine.elf`.
 
 ## Execution Control
 
@@ -50,7 +51,7 @@ frame variable                       # all locals in the current frame
 p my_variable                        # print a variable
 p &my_variable                       # print the memory address of a variable
 p/x my_variable                      # print in hexadecimal
-p *(boot_context_t *)ctx             # dereference a typed pointer
+p *(struct boot_context *)ctx             # dereference a typed pointer
 bt                                   # backtrace
 bt 10                                # backtrace, limit to 10 frames
 f 2                                  # switch to frame 2

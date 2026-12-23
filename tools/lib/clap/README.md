@@ -15,13 +15,13 @@ Declarative command-line argument parsing library for JANUS C tools.
 ```c
 #include <clap/clap.h>
 
-static const clap_arg_t args[] = {
+static const struct clap_arg args[] = {
     { CLAP_POSITIONAL, "input",   0,   "FILE",   "Input PSF file",   NULL, true  },
     { CLAP_OPTION,     "output", 'o',  "FILE",   "Output C header",  NULL, true  },
     { CLAP_FLAG,       "verbose",'v',  NULL,     "Verbose output",   NULL, false },
 };
 
-static const clap_parser_t parser = {
+static const struct clap_parser parser = {
     .name    = "psf2c",
     .version = "1.0.0",
     .about   = "Convert PSF fonts to C headers",
@@ -30,7 +30,7 @@ static const clap_parser_t parser = {
 };
 
 int main(int argc, char ** argv) {
-    clap_result_t * result = clap_parse(&parser, argc, argv);
+    struct clap_result * result = clap_parse(&parser, argc, argv);
     const char * input = clap_get(result, "input");
     // ...
     clap_result_free(result);
@@ -39,6 +39,6 @@ int main(int argc, char ** argv) {
 
 ## Files
 
-- `include/clap/clap.h` — public API (`clap_parser_t`, `clap_arg_t`, `clap_result_t`)
+- `include/clap/clap.h` — public API (`struct clap_parser`, `struct clap_arg`, `struct clap_result`)
 - `src/clap.c` — implementation
 - `tests/` — unit tests (Google Test)
