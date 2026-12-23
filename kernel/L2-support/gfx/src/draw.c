@@ -23,6 +23,14 @@
 
 static void gfx_write_pixel(struct gfx_surface const * surface, u32 x, u32 y, u32 rgb);
 
+/// Copy one scanline of @p size bytes between rows that do not overlap.
+///
+/// Copies 8 bytes at a time when both rows are 8-byte aligned, which any common
+/// 32-bpp mode is, and single bytes otherwise: an unaligned wide access can fault
+/// on device memory (aarch64). Scrolling copies the whole surface for every new
+/// console line, so the number of iterations matters.
+static void gfx_copy_row(u8 volatile * dst, u8 const volatile * src, u32 size);
+
 __cold void gfx_surface_init(struct gfx_surface * surface,
                              void * base,
                              u32 width,
@@ -111,9 +119,7 @@ __hot void gfx_surface_scroll(struct gfx_surface const * surface, u32 dy, u32 fi
     for (u32 row = 0; row < copy_rows; row++) {
         u8 volatile * dst = surface->base + ((u64) row * surface->pitch);
         u8 const volatile * src = surface->base + ((u64) (row + dy) * surface->pitch);
-        for (u32 i = 0; i < surface->pitch; i++) {
-            dst[i] = src[i];
-        }
+        gfx_copy_row(dst, src, surface->pitch);
     }
     // Fill the newly exposed bottom rows.
     gfx_surface_fill_rect(surface, 0, surface->height - dy, surface->width, dy, fill_rgb);
@@ -136,5 +142,18 @@ static void gfx_write_pixel(struct gfx_surface const * surface, u32 x, u32 y, u3
         surface->base[offset] = (u8) (pixel & 0xFF);
         surface->base[offset + 1] = (u8) ((pixel >> 8) & 0xFF);
         surface->base[offset + 2] = (u8) ((pixel >> 16) & 0xFF);
+    }
+}
+
+static void gfx_copy_row(u8 volatile * dst, u8 const volatile * src, u32 size)
+{
+    u32 i = 0;
+    if ((((uintptr_t) dst | (uintptr_t) src) % sizeof(u64)) == 0) {
+        for (; size - i >= sizeof(u64); i += (u32) sizeof(u64)) {
+            *(u64 volatile *) (dst + i) = *(u64 const volatile *) (src + i);
+        }
+    }
+    for (; i < size; i++) {
+        dst[i] = src[i];
     }
 }
